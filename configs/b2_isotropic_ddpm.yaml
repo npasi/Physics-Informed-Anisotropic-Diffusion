@@ -1,6 +1,3 @@
-# Baseline B2: Conditional Isotropic Diffusion (Standard DDPM, ignores K)
-# Exact parameter & training-budget parity with A1 and OURS (~14.8M params)
-
 experiment:
   name: b2_isotropic_ddpm
   id: B2
@@ -10,7 +7,7 @@ experiment:
 
 model:
   type: conditional_unet
-  in_channels: 5             # [M*x_tau, M*T_t, 0, 0, M] — exact param parity, ignores K
+  in_channels: 5
   base_channels: 64
   channel_mults: [1, 2, 4, 8]
   attention_resolutions: [16, 8]
@@ -20,7 +17,7 @@ diffusion:
   type: isotropic_ddpm
   num_timesteps: 1000
   beta_schedule: cosine
-  sampling_steps: 40         # DDIM/DDPM stochastic reverse steps matched to S=40
+  sampling_steps: 40
   uq_num_samples: 32
 
 loss:

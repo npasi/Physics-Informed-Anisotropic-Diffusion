@@ -9,28 +9,7 @@ description = "Physics-Informed Anisotropic Diffusion Models: 2D Inverse Heat Co
 readme = "README.md"
 license = { file = "LICENSE" }
 requires-python = ">=3.10"
-authors = [
-    { name = "MECENG 249 Research Authors", email = "authors@berkeley.edu" }
-]
-keywords = [
-    "scientific-machine-learning",
-    "inverse-heat-conduction",
-    "anisotropic-diffusion",
-    "physics-informed-diffusion",
-    "finite-volume-method",
-    "uncertainty-quantification",
-]
-classifiers = [
-    "Development Status :: 3 - Alpha",
-    "Intended Audience :: Science/Research",
-    "License :: OSI Approved :: MIT License",
-    "Programming Language :: Python :: 3",
-    "Programming Language :: Python :: 3.10",
-    "Programming Language :: Python :: 3.11",
-    "Programming Language :: Python :: 3.12",
-    "Topic :: Scientific/Engineering :: Physics",
-    "Topic :: Scientific/Engineering :: Artificial Intelligence",
-]
+authors = [{ name = "Niccolò Pasi" }]
 dependencies = [
     "torch>=2.2.0",
     "numpy>=1.26.0",
@@ -44,16 +23,8 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-dev = [
-    "pytest>=8.0.0",
-    "pytest-cov>=4.1.0",
-    "ruff>=0.4.0",
-    "mypy>=1.9.0",
-]
-logging = [
-    "wandb>=0.16.0",
-    "tensorboard>=2.16.0",
-]
+dev = ["pytest>=8.0.0", "pytest-cov>=4.1.0", "ruff>=0.4.0"]
+logging = ["wandb>=0.16.0", "tensorboard>=2.16.0"]
 
 [tool.setuptools.packages.find]
 where = ["."]
