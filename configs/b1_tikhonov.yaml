@@ -1,0 +1,19 @@
+# Baseline B1: Classical Tikhonov Variational Inversion (Matrix-Free CG / L-BFGS-B)
+# See BLUEPRINT.md Section 7.2 and ROADMAP.md Phase 1 (Gate G1.4)
+
+experiment:
+  name: b1_tikhonov
+  id: B1
+
+solver:
+  method: lbfgs_b_nonneg     # Projected L-BFGS-B (T >= 0) & unconstrained CG check
+  grad_tol: 1.0e-7
+  max_iter: 200
+  fvm_precision: fp32
+
+regularization:
+  operators: [h1_gradient, l2_zeroth]
+  alpha_grid_log10: [-7.0, -1.0, 25]     # 25 log-spaced candidates
+  selection_protocols:
+    - hansen_l_curve         # Classical unsupervised standard
+    - val_oracle_by_horizon  # Strongest fair competitor tuned on val.h5

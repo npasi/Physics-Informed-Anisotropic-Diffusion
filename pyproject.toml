@@ -1,0 +1,71 @@
+[build-system]
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "piad-ihcp"
+version = "0.1.0"
+description = "Physics-Informed Anisotropic Diffusion Models: 2D Inverse Heat Conduction Problem"
+readme = "README.md"
+license = { file = "LICENSE" }
+requires-python = ">=3.10"
+authors = [
+    { name = "MECENG 249 Research Authors", email = "authors@berkeley.edu" }
+]
+keywords = [
+    "scientific-machine-learning",
+    "inverse-heat-conduction",
+    "anisotropic-diffusion",
+    "physics-informed-diffusion",
+    "finite-volume-method",
+    "uncertainty-quantification",
+]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Science/Research",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Scientific/Engineering :: Physics",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
+dependencies = [
+    "torch>=2.2.0",
+    "numpy>=1.26.0",
+    "scipy>=1.12.0",
+    "h5py>=3.10.0",
+    "pyyaml>=6.0.1",
+    "matplotlib>=3.8.0",
+    "scikit-image>=0.22.0",
+    "tqdm>=4.66.0",
+    "einops>=0.7.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0.0",
+    "pytest-cov>=4.1.0",
+    "ruff>=0.4.0",
+    "mypy>=1.9.0",
+]
+logging = [
+    "wandb>=0.16.0",
+    "tensorboard>=2.16.0",
+]
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["src*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra -q"
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "W", "UP", "B"]

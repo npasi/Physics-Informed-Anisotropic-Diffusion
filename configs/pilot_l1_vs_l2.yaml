@@ -1,0 +1,31 @@
+# Phase 2 Controlled Pilot: Masked L1 vs. Masked L2 Reconstruction Loss
+# See BLUEPRINT.md Section 5.2 and ROADMAP.md Phase 2 (Gate G2.1)
+
+experiment:
+  name: pilot_l1_vs_l2
+  seeds: [101, 202, 303]
+  steps: 15000
+  batch_size: 64
+
+model:
+  type: conditional_unet
+  in_channels: 5             # [M*T_t, M*k_xx, M*k_xy, M*k_yy, M]
+  base_channels: 64
+  channel_mults: [1, 2, 4, 8]
+  attention_resolutions: [16, 8]
+  time_emb_dim: 256
+  residual_t0_prediction: true
+
+loss_candidates: [masked_l1, masked_l2]  # smooth_l1 (beta=0.05) tie-breaker only if needed
+lambda_pde: 0.0                          # Isolated reconstruction loss comparison
+energy_loss_weight: 0.0                  # HARD CONSTRAINT: always 0 (audit metric only)
+
+optimizer:
+  type: adamw
+  lr: 2.0e-4
+  weight_decay: 1.0e-4
+  warmup_steps: 1000
+  grad_clip_norm: 1.0
+  ema_decay: 0.999
+  unet_precision: bf16
+  fvm_precision: fp32

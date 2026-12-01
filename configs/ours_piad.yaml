@@ -1,0 +1,45 @@
+# OURS: Full Physics-Informed Anisotropic Diffusion (Variant B + Exact-Adjoint L_pde)
+# See BLUEPRINT.md Sections 3-5 & 7
+
+experiment:
+  name: ours_piad
+  id: OURS
+  seeds: [101, 202, 303, 404, 505]
+  steps: 100000
+  batch_size: 64
+
+model:
+  type: conditional_unet
+  in_channels: 5             # [M*T_t, M*k_xx, M*k_xy, M*k_yy, M]
+  base_channels: 64
+  channel_mults: [1, 2, 4, 8]
+  attention_resolutions: [16, 8]
+  time_emb_dim: 256
+  residual_t0_prediction: true
+
+diffusion:
+  type: variant_b_anisotropic_spde
+  t_max: 0.012
+  macro_steps: 40
+  time_schedule: quadratic
+  variant_b_sigma: 0.02
+  readout_noise_sigma: 0.01
+  reverse_noise_scale_gamma: 1.0   # Calibrated on val.h5 for ECE
+  uq_num_samples: 32
+
+loss:
+  rec_type: locked_from_phase2_pilot
+  lambda_pde: 1.0                  # Tuned on val.h5 over [0.1, 0.5, 1.0, 2.0, 5.0]
+  lambda_pde_warmup_steps: 5000
+  fvm_backward_mode: exact_self_adjoint
+  energy_loss_weight: 0.0          # HARD CONSTRAINT: always 0 (unoptimized audit metric)
+
+optimizer:
+  type: adamw
+  lr: 2.0e-4
+  weight_decay: 1.0e-4
+  warmup_steps: 2000
+  grad_clip_norm: 1.0
+  ema_decay: 0.999
+  unet_precision: bf16
+  fvm_precision: fp32
