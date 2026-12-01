@@ -4,7 +4,8 @@
 [![PyTorch 2.2+](https://img.shields.io/badge/PyTorch-2.2%2B-EE4C2C)](https://pytorch.org/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
-*UC Berkeley — MECENG 249* · [Technical Blueprint](BLUEPRINT.md) · [Execution Roadmap](ROADMAP.md)
+*UC Berkeley — MECENG 249* · [Technical Blueprint](BLUEPRINT.md) · [Execution Roadmap](ROADMAP.md)  
+**Progress:** Phases 0–1 verified (`17/17 pytest`, gates `G0.1`–`G1.4` passed) · **Next:** Phase 2 (`src/training/trainer.py`, `src/models/sampler.py`, L1 vs. L2 pilot)
 
 ---
 
@@ -48,10 +49,11 @@ pip install -e ".[dev,logging]"
 Pipeline commands (activated sequentially across [ROADMAP.md](ROADMAP.md)):
 
 ```bash
-pytest tests/ -v                                                         # Phase 0: Physics verification
-python -m src.data.generate_dataset --config configs/data_generation.yaml  # Phase 1: HDF5 splits
-python -m src.training.trainer --config configs/pilot_l1_vs_l2.yaml      # Phase 2: L1 vs L2 pilot
-python -m src.baselines.tikhonov --config configs/b1_tikhonov.yaml       # Phase 3: B1 baseline
-python -m src.training.trainer --config configs/ours_piad.yaml           # Phase 3: Full training (B2/A1/OURS)
-python -m src.evaluation.make_figures --output paper/figures/            # Phase 4: Paper tables & figures
+pytest tests/ -v                                                                       # Phase 0-1: Physics, data & model tests
+python -m src.data.generate_dataset --config configs/data_generation.yaml --device auto # Phase 1: Frozen HDF5 splits
+python -m src.evaluation.verify_phase1_gates --data-dir data --device auto             # Phase 1: Gate check G1.1-G1.4
+python -m src.training.trainer --config configs/pilot_l1_vs_l2.yaml                    # Phase 2: L1 vs L2 pilot
+python -m src.baselines.tikhonov --config configs/b1_tikhonov.yaml                     # Phase 3: B1 baseline
+python -m src.training.trainer --config configs/ours_piad.yaml                         # Phase 3: Full training (B2/A1/OURS)
+python -m src.evaluation.make_figures --output paper/figures/                          # Phase 4: Paper tables & figures
 ```
