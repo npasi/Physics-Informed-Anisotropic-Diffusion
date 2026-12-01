@@ -1,6 +1,6 @@
 # Technical Blueprint — Physics-Informed Anisotropic Diffusion Models: 2D Inverse Heat Conduction Problem
 
-**Repository:** `npasi/Physics-Informed-Anisotropic-Diffusion-Models-2D-Inverse-Heat-Conduction-Problem` (`piad-ihcp`)  
+**Repository:** `npasi/Physics-Informed-Anisotropic-Diffusion` (`piad-ihcp`)  
 **Hard Constraints:** Strictly 2D Cartesian domain $\Omega = [0,1]^2$; Conditional U-Net backbone (no 3D, no FNO/Operator Learning); strictly 2-term masked training loss (no explicit thermal energy conservation penalty).
 
 > **Blueprint vs. Paper Policy:** This document locks exact numerical and engineering specifications for implementation and verification. The final manuscript (`paper/main.tex`) must remain much lighter in notation—retaining formal equations only for the core continuum dynamics, 2-term loss, and primary metrics—and keep material physics intuitive and high-level rather than deeply theoretical.

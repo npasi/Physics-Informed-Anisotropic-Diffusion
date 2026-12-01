@@ -4,7 +4,7 @@ title: "Physics-Informed Anisotropic Diffusion Models: 2D Inverse Heat Conductio
 version: 0.1.0
 date-released: 2026-11-30
 license: MIT
-repository-code: "https://github.com/npasi/Physics-Informed-Anisotropic-Diffusion-Models-2D-Inverse-Heat-Conduction-Problem"
+repository-code: "https://github.com/npasi/Physics-Informed-Anisotropic-Diffusion"
 type: software
 authors:
   - family-names: "Pasi"
