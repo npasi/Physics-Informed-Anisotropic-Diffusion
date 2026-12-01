@@ -70,7 +70,7 @@ $$(\mathbf{K}^q)^{1/2} = \frac{1}{\tau}\begin{pmatrix}a+s & c \\ c & b+s\end{pma
 
 ## 5. Reverse Architecture, Loss & UQ Sampling (`src/models/`)
 
-- **Conditional U-Net (~14.8M params):** Input $(B, 5, H, W) = [M T_t, M k_{xx}, M k_{xy}, M k_{yy}, M]$; log-warped continuous time $\tilde{t} = \frac{\ln(1+t/10^{-4})}{\ln(1+t_{\max}/10^{-4})} \to \text{SinEmb}(128) \to \text{MLP}(256)$ injected via AdaGN FiLM into every ResBlock. Four levels: $C \in \{64, 128, 256, 512\}$ (2 ResBlocks/level; 4-head self-attention at $16\times 16$ and $8\times 8$; `Nearest+Conv` upsampling; zero-initialized output conv). Residual prediction: $\hat{T}_0 = M\odot(T_t + f_\theta)$, avoiding unstable division by attenuated singular values.
+- **Conditional U-Net (~27.0M params):** Input $(B, 5, H, W) = [M T_t, M k_{xx}, M k_{xy}, M k_{yy}, M]$; log-warped continuous time $\tilde{t} = \frac{\ln(1+t/10^{-4})}{\ln(1+t_{\max}/10^{-4})} \to \text{SinEmb}(128) \to \text{MLP}(256)$ injected via AdaGN FiLM into every ResBlock. Four levels: $C \in \{64, 128, 256, 512\}$ (2 ResBlocks/level; 4-head self-attention at $16\times 16$ and $8\times 8$; `Nearest+Conv` upsampling; zero-initialized output conv). Residual prediction: $\hat{T}_0 = M\odot(T_t + f_\theta)$, avoiding unstable division by attenuated singular values.
 - **Strictly 2-Term Masked Loss** (normalized by active pixels $N_M = \sum M$; zero energy penalty):
   $$\mathcal{L}_{\text{tot}} = \mathcal{L}_{\text{rec}}(M\odot\hat{T}_0,\, M\odot T_0) + \frac{\lambda_{\text{pde}}}{N_M}\left\Vert M\odot\left(\mathcal{F}^t(\hat{T}_0; \mathbf{K}_{\text{eff}}, M) - T_t\right)\right\Vert_2^2.$$
   Phase 2 runs a 3-seed, 15k-step pilot ($\lambda_{\text{pde}}=0$) comparing masked L1 vs. L2 (Smooth-L1 $\beta=0.05$ tie-breaker only if trade-off $>5\%$), locking the winner on sharp-defect SSIM + high-frequency radial PSD without $>5\%$ smooth-RMSE loss.
@@ -104,7 +104,7 @@ All masks use exact SDF/parametric definitions with wall thickness $\ge 4\text{ 
 - **Training (Identical across B2, A1, OURS):** 5 seeds (`101–505`), 100k steps, batch 64, AdamW ($\text{lr}=2\times 10^{-4}$, wd $10^{-4}$, 2k warmup + cosine decay, clip $1.0$, EMA $0.999$), `bf16` U-Net / `fp32` FVM. $\lambda_{\text{pde}}$ swept on `val.h5` over $\{0.1, 0.5, 1.0, 2.0, 5.0\}$ with 5k linear warmup.
 - **Fair Baselines:**
   - **B1 (Tikhonov):** Matrix-free CG / projected L-BFGS-B ($T\ge 0$, $\|\nabla\|_2 < 10^{-7}$), $H^1$ vs. $L^2$ regularizer, $\alpha \in [10^{-7}, 10^{-1}]$ (25 log-grid points) tuned via both Hansen L-curve and validation oracle $\alpha^*(t)$.
-  - **B2 (Isotropic DDPM):** Bit-exact identical 5-channel U-Net (~14.8M params, input $[M x_\tau, M T_t, 0, 0, M]$), cosine schedule, 40 reverse steps, $K=32$ UQ samples.
+  - **B2 (Isotropic DDPM):** Bit-exact identical 5-channel U-Net (~27.0M params, input $[M x_\tau, M T_t, M\tilde{t}, 0, M]$), cosine schedule, 40 reverse steps, $K=32$ UQ samples.
 - **Metrics (Masked $M=1$, 5-seed mean $\pm$ std + paired Wilcoxon $p$):** RMSE, PSNR, SSIM (global + smooth vs. sharp); forward residual $\mathcal{E}_{\text{pde}}$; unoptimized First-Law energy drift $\Delta E_{\text{rel}} = |\sum M\hat{T}_0 - \sum M T_t| / \sum M T_t$; azimuthally averaged 2D radial Fourier PSD & high-freq LSD ($k \ge k_{\text{Nyq}}/4$); UQ Error–Std Pearson $r$, Spearman $\rho_s$, ECE, and 90%/95% coverage.
 
 ---
