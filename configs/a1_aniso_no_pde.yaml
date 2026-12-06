@@ -21,7 +21,7 @@ diffusion:
   time_schedule: quadratic
   variant_b_sigma: 0.02
   readout_noise_sigma: 0.01
-  reverse_noise_scale_gamma: 1.0
+  reverse_noise_scale_gamma: 0.5
   uq_num_samples: 32
 
 loss:

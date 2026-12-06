@@ -120,14 +120,14 @@ def main() -> None:
     sweep_root = Path(args.sweep_dir)
     candidates = sorted(p.parent for p in sweep_root.rglob("latest.pt"))
     for rd in candidates:
-        tag = f"{rd.parent.name}/{rd.name}"
+        tag = str(rd.relative_to(sweep_root))
         print(f"[eval] {tag}", flush=True)
         lpde_results[tag] = eval_deterministic(rd, v, device)
 
     # Pick best lambda_pde: lowest RMSE among runs that cut E_pde vs A1 (or lowest RMSE overall)
     sweep_only = {k: val for k, val in lpde_results.items() if k != "A1_ref_0.0"}
     best_tag = min(sweep_only, key=lambda k: (sweep_only[k]["rmse"], sweep_only[k]["e_pde"])) if sweep_only else None
-    best_rd = next((rd for rd in candidates if f"{rd.parent.name}/{rd.name}" == best_tag), None)
+    best_rd = next((rd for rd in candidates if str(rd.relative_to(sweep_root)) == best_tag), None)
 
     gamma_results = {}
     if best_rd is not None:

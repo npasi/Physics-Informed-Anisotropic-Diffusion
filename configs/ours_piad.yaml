@@ -21,12 +21,12 @@ diffusion:
   time_schedule: quadratic
   variant_b_sigma: 0.02
   readout_noise_sigma: 0.01
-  reverse_noise_scale_gamma: 1.0
+  reverse_noise_scale_gamma: 0.5
   uq_num_samples: 32
 
 loss:
   rec_type: masked_l1
-  lambda_pde: 1.0
+  lambda_pde: 2.0
   lambda_pde_warmup_steps: 5000
   fvm_backward_mode: exact_self_adjoint
   energy_loss_weight: 0.0
