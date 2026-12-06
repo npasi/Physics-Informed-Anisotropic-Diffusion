@@ -103,3 +103,77 @@ def reconstruction_metrics(pred: Tensor, target: Tensor, mask: Tensor) -> dict[s
         "ssim": masked_ssim(pred, target, mask),
         "hf_lsd": high_freq_lsd(pred, target, mask),
     }
+
+
+# --------------------------------------------------------------------------------------
+# Uncertainty Quantification (UQ) calibration metrics (samples: (K, B, 1, H, W))
+# --------------------------------------------------------------------------------------
+def _pearson_1d(x: Tensor, y: Tensor) -> float:
+    if x.numel() < 2:
+        return 0.0
+    xc = x - x.mean()
+    yc = y - y.mean()
+    denom = (xc.pow(2).sum().sqrt() * yc.pow(2).sum().sqrt()).clamp(min=1e-12)
+    return float((xc * yc).sum() / denom)
+
+
+def _rank_1d(x: Tensor) -> Tensor:
+    order = torch.argsort(x)
+    ranks = torch.empty_like(x, dtype=torch.float32)
+    ranks[order] = torch.arange(x.numel(), device=x.device, dtype=torch.float32)
+    return ranks
+
+
+def uq_metrics(
+    samples: Tensor,
+    target: Tensor,
+    mask: Tensor,
+    ece_levels: tuple[float, ...] = (0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9),
+) -> dict[str, float]:
+    """Compute UQ calibration metrics strictly over solid pixels M = 1.
+
+    Args:
+        samples: Ensemble tensor of shape (K, B, 1, H, W) with K >= 2.
+        target: Ground-truth T0 of shape (B, 1, H, W).
+        mask: Binary solid mask of shape (B, 1, H, W).
+
+    Returns:
+        Dictionary with pooled Error-Std ``pearson_r``, ``spearman_rho``, ``ece``,
+        ``cov90``, ``cov95``, ``mean_std``, and ensemble-mean ``mean_rmse``.
+    """
+    if samples.ndim != 5 or samples.shape[0] < 2:
+        raise ValueError(f"Expected samples of shape (K>=2, B, 1, H, W), got {tuple(samples.shape)}")
+    s = samples.float()
+    tgt = target.float()
+    solid = (mask > 0.5)
+
+    mean = s.mean(dim=0)
+    std = s.std(dim=0, unbiased=True)
+    abs_err = (mean - tgt).abs()
+
+    err_flat = abs_err[solid]
+    std_flat = std[solid]
+    pearson_r = _pearson_1d(err_flat, std_flat)
+    spearman_rho = _pearson_1d(_rank_1d(err_flat), _rank_1d(std_flat))
+
+    # Empirical quantile coverage over solid pixels
+    # Reshape samples to (K, N_solid) for fast quantile computation
+    s_solid = s[:, solid]  # (K, N_solid)
+    t_solid = tgt[solid]   # (N_solid,)
+
+    def _cov(level: float) -> float:
+        alpha = 0.5 * (1.0 - level)
+        q_lo = torch.quantile(s_solid, alpha, dim=0)
+        q_hi = torch.quantile(s_solid, 1.0 - alpha, dim=0)
+        return float(((t_solid >= q_lo) & (t_solid <= q_hi)).float().mean().item())
+
+    ece_errs = [abs(_cov(lvl) - lvl) for lvl in ece_levels]
+    return {
+        "pearson_r": pearson_r,
+        "spearman_rho": spearman_rho,
+        "ece": float(sum(ece_errs) / len(ece_errs)),
+        "cov90": _cov(0.90),
+        "cov95": _cov(0.95),
+        "mean_std": float(std_flat.mean().item()) if std_flat.numel() else 0.0,
+        "mean_rmse": float(masked_rmse(mean, tgt, mask).mean().item()),
+    }
