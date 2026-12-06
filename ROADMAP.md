@@ -1,6 +1,6 @@
 # Execution Roadmap — Physics-Informed Anisotropic Diffusion Models: 2D IHCP
 
-> **Current Status:** Phase 0 **DONE** · Phase 1 **DONE** · **Phase 2 NEXT (START HERE)** · Phase 3 PENDING · Phase 4 PENDING  
+> **Current Status:** Phase 0 **DONE** · Phase 1 **DONE** · Phase 2 **DONE** · **Phase 3 NEXT (START HERE)** · Phase 4 PENDING  
 > **Rule:** Never advance to Phase $k+1$ until every **Go / No-Go Gate** in Phase $k$ passes. Specifications and invariants are locked in [BLUEPRINT.md](BLUEPRINT.md).
 
 ## GPU Handoff Quick-Start (Starting from Phase 2)
@@ -53,23 +53,24 @@ python -m src.data.generate_dataset --config configs/data_generation.yaml --devi
 
 ---
 
-## Phase 2 — Unified Trainer, Reverse Sampler & L1 vs. L2 Pilot `[NEXT — START HERE]`
+## Phase 2 — Unified Trainer, Reverse Sampler & L1 vs. L2 Pilot `[DONE]`
 
-**Files to Implement:**
-1. `src/training/trainer.py` — Unified PyTorch trainer (CUDA `bf16` autocast for U-Net + `fp32` FVM; AdamW + linear warmup + cosine LR + grad clip `1.0` + EMA `0.999`; strictly 2-term masked loss $\mathcal{L}_{\text{rec}} + \lambda_{\text{pde}}\mathcal{L}_{\text{pde}}$ with `energy_loss_weight == 0.0` enforced; CSV + W&B/TensorBoard logging; best/latest checkpointing; multi-seed runner).
-2. `src/models/sampler.py` — Iterative Cold-Diffusion + Variant B stochastic reverse sampling loop (`S=40` quadratic steps, `K=32` UQ ensemble members using `solve_fvm_forward`, `precompute_quadrant_sqrt`, and `sample_conservative_stochastic_increment`).
-3. `tests/test_training_sampler.py` — Smoke tests for 2-term loss gradient flow (with $\lambda_{\text{pde}}=0$ and $>0$), EMA updates, checkpoint save/reload, and multi-step reverse sampler stability & zero void leak.
-4. Run `configs/pilot_l1_vs_l2.yaml` (3 seeds × 15k steps, $\lambda_{\text{pde}}=0$) on `data/train.h5` & evaluate on `data/val.h5`, logging decision memo in `paper/notes/pilot_l1_l2_summary.md` and locking `loss.rec_type` in `configs/{b2,a1,ours}*.yaml`.
+**Implemented & Verified:**
+- `src/physics/fast_rollout.py` — CUDA-Graph FVM/Variant-B rollouts with per-sample `dt` and exact self-adjoint backward (`0.138 s/step` on H100 NVL).
+- `src/training/trainer.py` — Unified PyTorch trainer (`bf16` U-Net + `fp32` FVM, AdamW + warmup + cosine LR + grad clip `1.0` + EMA `0.999`, strictly 2-term masked loss with `energy_loss_weight == 0.0`, atomic checkpoint/resume, multi-seed runner).
+- `src/models/sampler.py` — Iterative Cold-Diffusion + Variant B stochastic reverse sampler (`S=40` quadratic steps, batched $B \times K$ UQ).
+- `src/evaluation/{metrics,eval_b1_val,eval_pilot}.py` & `tests/test_training_sampler.py` — 32/32 pytest passing on CUDA.
+- Ran `configs/pilot_l1_vs_l2.yaml` (3 seeds × 15k steps on H100 NVL) + B1 sweep on `val.h5`, logged results in `paper/notes/pilot_l1_l2_summary.md`, and locked `loss.rec_type: masked_l1` in `configs/{b2,a1,ours}*.yaml`.
 
-| Gate | Pass Criterion |
-|---|---|
-| **G2.1 Loss Selection** | 3-seed, 15k-step pilot ($\lambda_{\text{pde}}=0$) locks winning $\mathcal{L}_{\text{rec}}$ (best sharp-defect SSIM & high-freq LSD without $> 5\%$ smooth-RMSE loss; Smooth-L1 $\beta=0.05$ tie-breaker only if trade-off $> 5\%$). |
-| **G2.2 Sampling Gain** | Iterative reverse sampling ($S=40$) improves sharp-defect SSIM & radial PSD over 1-step prediction on `val.h5` with zero divergence. |
-| **G2.3 Early B1 Beat** | 15k-step anisotropic pilot beats tuned B1 on Masked RMSE and sharp-defect SSIM on `val.h5`. |
+| Gate | Status | Verified Result |
+|---|:---:|---|
+| **G2.1 Loss Selection** | PASS | Winner: **`masked_l1`** (`iter_det`: RMSE `0.0456 ± 0.0003`, smooth RMSE `0.0200` vs L2 `0.0243` [-17.9%], sharp SSIM `0.9510` vs `0.9324`, HF-LSD `0.9455 dB` vs `1.1043 dB`). No tie-breaker needed. |
+| **G2.2 Sampling Gain** | PASS | `masked_l1` iterative (`S=40`, `iter_det`) improves over 1-step on all metrics with 0 NaNs: RMSE `0.0481→0.0456`, sharp SSIM `0.9477→0.9510`, HF-LSD `1.1634→0.9455 dB`, $\Delta E_{\text{rel}}$ `0.0218→0.0059`. |
+| **G2.3 Early B1 Beat** | PASS | Every seed (`RMSE 0.0471–0.0483`, `SSIM_sharp 0.9459–0.9487`) beats tuned B1 across all protocols: L-curve (`0.0929 / 0.6253`), oracle $\alpha^*(t)$ (`0.0867 / 0.4936`), and per-sample oracle (`0.0842 / 0.4273`). |
 
 ---
 
-## Phase 3 — Physics Residual Integration & 5-Seed Ablations `[PENDING]`
+## Phase 3 — Physics Residual Integration & 5-Seed Ablations `[NEXT — START HERE]`
 
 **Files to Implement & Runs to Execute:**
 1. `src/baselines/isotropic_ddpm.py` — Standard Conditional Isotropic DDPM (B2) reusing `ConditionalUNet(in_channels=5, log_warp_time=False, residual_t0_prediction=False)` with input `[M*x_tau, M*T_t, M*t_tilde, 0, M]` (bit-exact `27,020,481` parameter parity) and cosine schedule ($1000 \to 40$ sampling steps, $K=32$ UQ).

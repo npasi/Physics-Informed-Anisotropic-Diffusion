@@ -25,7 +25,7 @@ diffusion:
   uq_num_samples: 32
 
 loss:
-  rec_type: locked_from_phase2_pilot
+  rec_type: masked_l1
   lambda_pde: 0.0
   energy_loss_weight: 0.0
 
