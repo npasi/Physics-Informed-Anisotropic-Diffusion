@@ -135,7 +135,7 @@ During training, PIAD samples $(M, \mathbf{K}_{\mathrm{eff}}, T_0)$, simulates $
 \label{sec:setup}
 
 \paragraph{Compositional dataset (simple to complex).}
-Our $64 \times 64$ benchmark spans five materials: aluminum ($1{:}1$), hardwood ($2.5{:}1$), GFRP ($4\text{--}6{:}1$), CFRP ($10\text{--}20{:}1$), and pyrolytic graphite ($25\text{--}30{:}1$). Initial sources $T_0$ split $50/50$ between smooth multi-peak Gaussians and sharp defects (rotated rectangles, $2\text{--}3\text{ px}$ cracks, annular rings). At $t_{\max} = 0.012$ ($\sigma = 0.02$, $\sigma_{\mathrm{obs}} = 0.01$), high-frequency power ($k \ge 8$) decays by $95.71\%$ while mode 1 retains $79.19\%$. Disjoint splits \texttt{train} ($12{,}000$), \texttt{val} ($1{,}000$), and \texttt{test\_id} ($1{,}000$) use \emph{only} four single-material primitives (plates, disks, L/T-brackets, plates with $1\text{--}3$ holes) with straight or sinusoidal fibers; \texttt{test\_ood} ($800$, $200$/shape) introduces four unseen non-convex perforated shapes (NACA airfoil, involute spur gear, multi-bolt flange, slotted brake rotor) with unseen curved fibers (boundary-tangent, radial, vortex) and bi-material insulating pockets. All tuning uses \texttt{val} only.
+Our $64 \times 64$ benchmark spans five materials: aluminum ($1{:}1$), hardwood ($2.5{:}1$), GFRP ($4\text{--}6{:}1$), CFRP ($10\text{--}20{:}1$), and pyrolytic graphite ($25\text{--}30{:}1$). Initial sources $T_0$ split $50/50$ between smooth multi-peak Gaussians and sharp defects (rotated rectangles, $2\text{--}3\text{ px}$ cracks, annular rings). At $t_{\max} = 0.012$ ($\sigma = 0.02$, $\sigma_{\mathrm{obs}} = 0.01$), high-frequency power ($k \ge 8$) decays by $95.71\%$ while mode 1 retains $79.19\%$. Disjoint splits \texttt{train} ($12{,}000$), \texttt{val} ($1{,}000$), and \texttt{test\_id} ($1{,}000$) use \emph{only} four single-material primitives (plates, disks, L/T-brackets, plates with $1\text{--}3$ holes) with straight or sinusoidal fibers; \texttt{test\_ood} ($800$, $200$/shape) introduces four unseen non-convex perforated shapes (NACA airfoil, involute spur gear, multi-bolt flange, slotted brake rotor) with unseen curved fibers (boundary-tangent, radial, vortex) and bi-material insulating pockets (Fig.~\ref{fig:dataset_shift}, App.~\ref{app:dataset}). All tuning uses \texttt{val} only.
 
 \paragraph{Controlled model ladder and statistical protocol.}
 Under fixed capacity and compute, we compare:
@@ -208,6 +208,19 @@ We introduced Physics-Informed Anisotropic Diffusion (PIAD) for 2D Inverse Heat 
 \clearpage
 \appendix
 
+\section{Compositional Dataset: Training Primitives vs.\ Zero-Shot OOD}
+\label{app:dataset}
+
+Figure~\ref{fig:dataset_shift} illustrates the strict geometric, topological, and material shift enforced in our benchmark. During training and validation (\texttt{train}, \texttt{val}, \texttt{test\_id}), models observe only four elementary single-material primitives with straight or sinusoidal fiber layups. At test time (\texttt{test\_ood}), models are evaluated zero-shot on four unseen non-convex, perforated engineering cross-sections featuring unseen curved fiber fields (contour-tangent, radial, and concentric vortex) and unseen bi-material insulating pockets.
+
+\begin{figure}[!ht]
+  \centering
+  \includegraphics[width=\linewidth]{figures/fig_dataset_shift.pdf}
+  \caption{\textbf{Compositional dataset shift from training primitives to zero-shot OOD geometries.} \textbf{(a)} The four single-material primitives seen during training, paired with straight or sinusoidal fibers (gold) and initial temperature sources $T_0$ (smooth Gaussians and sharp defects). \textbf{(b)} The four unseen non-convex, perforated engineering geometries evaluated zero-shot, combining curved fiber topologies with bi-material insulating pockets (cyan dashed contour on the brake rotor).}
+  \label{fig:dataset_shift}
+\end{figure}
+
+\clearpage
 \section{Per-Geometry OOD Breakdown and Spectral Recovery}
 \label{app:ood}
 

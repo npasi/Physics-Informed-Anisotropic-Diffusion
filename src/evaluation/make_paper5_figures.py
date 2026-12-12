@@ -683,8 +683,141 @@ def write_paper5_table1(summary: dict, out_path: Path) -> None:
     print(f"[saved] {out_path}", flush=True)
 
 
+# APPENDIX FIGURE: Compositional Dataset Shift (Training Primitives -> Zero-Shot OOD)
+def make_fig_dataset_shift(out_dir: Path) -> None:
+    """Visual comparison of the 4 training primitives vs. 4 unseen zero-shot OOD geometries."""
+    train_specs = [
+        ("rectangular_plate", "Rectangular Plate", "carbon_fiber_cfrp", "straight", "Straight", "sharp_defect", "rectangle", 11),
+        ("circular_disk", "Circular Disk", "fiberglass_gfrp", "sinusoidal", "Sinusoidal", "smooth_gaussian", None, 22),
+        ("l_t_bracket", "L/T-Bracket", "pyrolytic_graphite", "straight", "Straight", "sharp_defect", "crack_slit", 33),
+        ("perforated_plate", "Perforated Plate", "carbon_fiber_cfrp", "sinusoidal", "Sinusoidal", "sharp_defect", "thermal_ring", 44),
+    ]
+    ood_specs = [
+        ("naca_4digit_airfoil", "NACA Airfoil", "carbon_fiber_cfrp", "contour_sdf_tangent", "Contour-tangent", "sharp_defect", "crack_slit", 101),
+        ("involute_spur_gear", "Spur Gear", "carbon_fiber_cfrp", "radial", "Radial", "sharp_defect", "crack_slit", 102),
+        ("multi_bolt_flange", "Multi-Bolt Flange", "pyrolytic_graphite", "concentric_vortex", "Concentric vortex", "smooth_gaussian", None, 103),
+        ("slotted_brake_rotor", "Slotted Brake Rotor", "carbon_fiber_cfrp", "bimaterial_pocket", "Bi-material pocket", "sharp_defect", "rectangle", 104),
+    ]
+
+    mat_short = {
+        "fiberglass_gfrp": "GFRP",
+        "carbon_fiber_cfrp": "CFRP",
+        "pyrolytic_graphite": "Graphite",
+    }
+
+    cmap = plt.get_cmap("inferno").copy()
+    cmap.set_bad("#F8FAFC")
+
+    fig = plt.figure(figsize=(10.2, 5.75))
+    gs = fig.add_gridspec(
+        3, 5,
+        height_ratios=[1.0, 0.30, 1.0],
+        width_ratios=[1.0, 1.0, 1.0, 1.0, 0.052],
+        wspace=0.14,
+        hspace=0.14,
+    )
+
+    def _draw_panel(ax, spec, border_col):
+        gkey, title, mat, topo, topo_lbl, src_cat, sharp_sub, seed = spec
+        rng = np.random.default_rng(seed)
+        mask = generate_geometry_mask(gkey, 64, rng)
+        cf = generate_conductivity_field(mask, mat, topo, rng)
+        T0_t, _ = generate_initial_temperature(mask, src_cat, rng, sharp_subtype=sharp_sub)
+        T0 = T0_t[0].numpy()
+        theta = cf["theta"][0].numpy()
+        pocket = cf["pocket_mask"][0].numpy()
+        ratio = float(cf["anisotropy_ratio"])
+
+        sy, sx = _tight_square_bbox(mask, pad=2)
+        m_c, t0_c, th_c, pk_c = mask[sy, sx], T0[sy, sx], theta[sy, sx], pocket[sy, sx]
+
+        im = ax.imshow(_masked(t0_c, m_c), cmap=cmap, vmin=0.0, vmax=1.0, origin="lower", interpolation="nearest")
+        ax.contour(m_c, levels=[0.5], colors=[BERKELEY_BLUE], linewidths=0.85, origin="lower")
+
+        step = 5
+        H, W = m_c.shape
+        seg = 1.65
+        for y in range(2, H - 2, step):
+            for x in range(2, W - 2, step):
+                if m_c[y, x] < 0.5 or pk_c[y, x] > 0.5:
+                    continue
+                ang = th_c[y, x]
+                dx, dy = seg * np.cos(ang), seg * np.sin(ang)
+                x1, y1 = int(round(x - dx)), int(round(y - dy))
+                x2, y2 = int(round(x + dx)), int(round(y + dy))
+                if (0 <= x1 < W and 0 <= y1 < H and 0 <= x2 < W and 0 <= y2 < H
+                        and m_c[y1, x1] > 0.5 and m_c[y2, x2] > 0.5):
+                    ax.plot([x - dx, x + dx], [y - dy, y + dy], color=CAL_GOLD, lw=0.95, alpha=0.92, solid_capstyle="round")
+
+        if pk_c.sum() > 2:
+            ax.contour(pk_c, levels=[0.5], colors=["#38BDF8"], linewidths=1.35, linestyles="--", origin="lower")
+
+        ax.set_xticks([])
+        ax.set_yticks([])
+        for sp in ax.spines.values():
+            sp.set_edgecolor(border_col)
+            sp.set_linewidth(0.85)
+        ax.set_title(title, fontsize=8.8, fontweight="bold", color=BERKELEY_BLUE, pad=4)
+        ax.set_xlabel(f"{topo_lbl} ({mat_short[mat]}, {ratio:.0f}:1)", fontsize=7.4, color="#334155", labelpad=3)
+        return im
+
+    im_ref = None
+    for j, spec in enumerate(train_specs):
+        ax = fig.add_subplot(gs[0, j])
+        im_ref = _draw_panel(ax, spec, "#CBD5E1")
+
+    for j, spec in enumerate(ood_specs):
+        ax = fig.add_subplot(gs[2, j])
+        im_ref = _draw_panel(ax, spec, FOUNDERS_BLUE)
+
+    fig.text(
+        0.032, 0.962,
+        "(a) Training Primitives (train / test_id): elementary single-material shapes with straight or sinusoidal fibers",
+        fontsize=8.6, fontweight="bold", color=BERKELEY_BLUE, ha="left", va="top",
+    )
+
+    ax_mid = fig.add_subplot(gs[1, :4])
+    ax_mid.axis("off")
+    ax_mid.set_xlim(0, 1)
+    ax_mid.set_ylim(0, 1)
+    ax_mid.plot([0.0, 0.34], [0.64, 0.64], color="#CBD5E1", lw=1.0)
+    ax_mid.plot([0.66, 1.0], [0.64, 0.64], color="#CBD5E1", lw=1.0)
+    badge = FancyBboxPatch(
+        (0.355, 0.38), 0.29, 0.50,
+        boxstyle="round,pad=0.03,rounding_size=0.14",
+        facecolor=GOLD_TINT, edgecolor=MEDALIST_GOLD, linewidth=0.95,
+    )
+    ax_mid.add_patch(badge)
+    ax_mid.text(
+        0.50, 0.63,
+        r"Zero-Shot Transfer $\downarrow$",
+        fontsize=8.3, fontweight="bold", color=BERKELEY_BLUE, ha="center", va="center",
+    )
+    ax_mid.text(
+        0.002, 0.04,
+        "(b) Zero-Shot OOD Geometries (test_ood): unseen non-convex perforated shapes, curved fibers & bi-material pockets",
+        fontsize=8.6, fontweight="bold", color=BERKELEY_BLUE, ha="left", va="bottom",
+    )
+
+    cax = fig.add_subplot(gs[:, 4])
+    cb = fig.colorbar(im_ref, cax=cax)
+    cb.set_label(r"Initial Temperature $T_0$", fontsize=8.2, color=BERKELEY_BLUE)
+    cb.ax.tick_params(labelsize=7.5)
+    cb.outline.set_edgecolor("#94A3B8")
+    cb.outline.set_linewidth(0.7)
+
+    fig.text(
+        0.47, 0.015,
+        "Gold segments: local fiber orientation    |    Cyan dashed contour (bottom right): unseen bi-material insulating pocket",
+        fontsize=7.3, color="#475569", ha="center", va="bottom", style="italic",
+    )
+
+    fig.subplots_adjust(left=0.03, right=0.925, top=0.90, bottom=0.085)
+    _save(fig, out_dir, "fig_dataset_shift")
+
+
 def main() -> None:
-    ap = argparse.ArgumentParser(description="Generate the 4 figures + 1 main table for the 5-page paper (UC Berkeley palette).")
+    ap = argparse.ArgumentParser(description="Generate the figures and main table for the 5-page paper (UC Berkeley palette).")
     ap.add_argument("--in-dir", type=Path, default=Path("outputs/final_eval"))
     ap.add_argument("--outputs-dir", type=Path, default=Path("outputs"))
     ap.add_argument("--out-dir", type=Path, default=Path("paper/figures"))
@@ -693,6 +826,7 @@ def main() -> None:
     args = ap.parse_args()
 
     make_paper_fig1_method_overview(args.out_dir, config_path=args.config)
+    make_fig_dataset_shift(args.out_dir)
 
     if all((args.in_dir / f"qual_{m}.npz").exists() for m, _, _ in MODELS):
         quals = {m: np.load(args.in_dir / f"qual_{m}.npz") for m, _, _ in MODELS}

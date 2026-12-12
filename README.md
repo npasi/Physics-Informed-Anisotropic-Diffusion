@@ -7,7 +7,7 @@ Niccolò Pasi, Gregorio Ceria — *Bocconi University & University of California
   <img src="paper/figures/berkeley_seal.png" width="105" alt="University of California, Berkeley" />
 </p>
 
-> **Paper:** [**`main.pdf`**](paper/main.pdf) (9 pages, main text in 5 pages) · **LaTeX source:** [`paper/main.tex`](paper/main.tex)
+> **Paper:** [**`main.pdf`**](paper/main.pdf) (10 pages, main text in 5 pages) · **LaTeX source:** [`paper/main.tex`](paper/main.tex)
 
 <p align="center">
   <img src="paper/figures/paper_fig0_hero.png" width="95%" alt="Zero-shot thermal inversion on an unseen spur gear comparing Tikhonov (B0), isotropic DDPM (D0), and PIAD (D2)" />
