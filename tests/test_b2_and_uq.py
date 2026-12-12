@@ -1,4 +1,4 @@
-"""Phase 3 tests: B2 Isotropic DDPM parameter parity, sampler, trainer, and UQ calibration metrics."""
+"""Tests for isotropic DDPM parameter parity, sampler, trainer, and UQ calibration metrics."""
 
 from __future__ import annotations
 

@@ -5,11 +5,11 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "piad-ihcp"
 version = "0.1.0"
-description = "Physics-Informed Anisotropic Diffusion Models: 2D Inverse Heat Conduction Problem"
+description = "Physics-Informed Anisotropic Diffusion for the 2D Inverse Heat Conduction Problem"
 readme = "README.md"
 license = { file = "LICENSE" }
 requires-python = ">=3.10"
-authors = [{ name = "Niccolò Pasi" }]
+authors = [{ name = "Niccolò Pasi" }, { name = "Gregorio Ceria" }]
 dependencies = [
     "torch>=2.2.0",
     "numpy>=1.26.0",

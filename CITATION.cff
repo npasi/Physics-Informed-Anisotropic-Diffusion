@@ -1,15 +1,18 @@
 cff-version: 1.2.0
 message: "If you use this software or benchmark in your research, please cite it as below."
-title: "Physics-Informed Anisotropic Diffusion Models: 2D Inverse Heat Conduction Problem"
+title: "Physics-Informed Anisotropic Diffusion for the 2D Inverse Heat Conduction Problem"
 version: 0.1.0
-date-released: 2026-11-30
+date-released: 2026-12-12
 license: MIT
 repository-code: "https://github.com/npasi/Physics-Informed-Anisotropic-Diffusion"
 type: software
 authors:
   - family-names: "Pasi"
     given-names: "Niccolò"
-    affiliation: "Department of Mechanical Engineering, University of California, Berkeley"
+    affiliation: "Bocconi University & University of California, Berkeley"
+  - family-names: "Ceria"
+    given-names: "Gregorio"
+    affiliation: "Bocconi University & University of California, Berkeley"
 keywords:
   - inverse heat conduction problem
   - anisotropic diffusion

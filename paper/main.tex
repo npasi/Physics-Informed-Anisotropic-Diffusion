@@ -1,0 +1,247 @@
+\documentclass[10pt,letterpaper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\renewcommand{\rmdefault}{ptm}
+\renewcommand{\ttdefault}{lmtt}
+
+% Clean 1-column NeurIPS geometry (generous 1.32in side margins, 10pt Times Roman)
+\usepackage[letterpaper,textwidth=5.85in,textheight=9.25in,top=0.86in,headheight=12pt,headsep=20pt,footskip=26pt]{geometry}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{amsmath,amssymb}
+\usepackage{xcolor}
+\usepackage{microtype}
+\usepackage{caption}
+\usepackage[colorlinks=true,citecolor=berkeleyblue,linkcolor=berkeleyblue,urlcolor=foundersblue]{hyperref}
+
+\definecolor{berkeleyblue}{HTML}{003262}
+\definecolor{foundersblue}{HTML}{3B7EA1}
+\definecolor{medalistgold}{HTML}{C4820E}
+
+% Authentic NeurIPS paragraph, float, and section styling
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{4.5pt plus 1pt minus 1pt}
+\setlength{\textfloatsep}{7pt plus 2pt minus 2pt}
+\setlength{\floatsep}{6pt plus 2pt minus 2pt}
+\setlength{\intextsep}{6.5pt plus 2pt minus 2pt}
+\setlength{\abovedisplayskip}{5pt plus 1pt minus 1pt}
+\setlength{\belowdisplayskip}{5pt plus 1pt minus 1pt}
+\captionsetup{font=small,labelfont=bf,skip=3pt}
+\raggedbottom
+
+\makeatletter
+\renewcommand\@seccntformat[1]{\csname the#1\endcsname\quad}
+\renewcommand\section{\@startsection{section}{1}{\z@}{-9pt plus -2pt minus -2pt}{3.5pt plus 1pt}{\normalfont\large\bfseries}}
+\renewcommand\subsection{\@startsection{subsection}{2}{\z@}{-7pt plus -2pt minus -1pt}{2.5pt plus 1pt}{\normalfont\normalsize\bfseries}}
+\renewcommand\paragraph{\@startsection{paragraph}{4}{\z@}{4.5pt plus 1pt minus 1pt}{-0.5em}{\normalfont\normalsize\bfseries}}
+\makeatother
+
+\begin{document}
+
+% NEURIPS TITLE BAR & DUAL-AFFILIATION AUTHOR BLOCK
+\begin{center}
+  \rule{\linewidth}{3.5pt}\\[8pt]
+  {\fontsize{16}{19}\selectfont\bfseries Physics-Informed Anisotropic Diffusion for the 2D\\[2pt] Inverse Heat Conduction Problem\par}
+  \vspace{4pt}
+  {\normalsize\itshape Zero-Shot Generalization of Thermal Field Reconstruction to Unseen Fiber-Reinforced Geometries\par}
+  \vspace{7pt}
+  \rule{\linewidth}{0.9pt}\\[9pt]
+  \begin{tabular}{c@{\hspace{4.5em}}c}
+    {\normalsize\bfseries Niccol\`{o} Pasi} & {\normalsize\bfseries Gregorio Ceria} \\[1pt]
+    {\small Bocconi University, Milan, Italy} & {\small Bocconi University, Milan, Italy} \\
+    {\small University of California, Berkeley, USA} & {\small University of California, Berkeley, USA} \\[1pt]
+    {\footnotesize\ttfamily niccolo.pasi@studbocconi.it} & {\footnotesize\ttfamily gregorio.ceria@studbocconi.it} \\
+    {\footnotesize\ttfamily niccolopasi@berkeley.edu} & {\footnotesize\ttfamily gregorio.ceria@berkeley.edu}
+  \end{tabular}
+\end{center}
+\vspace{4pt}
+
+% NEURIPS INDENTED ABSTRACT
+{\centering\large\bfseries Abstract\par}
+\vspace{3pt}
+\begin{list}{}{\leftmargin=0.42in\rightmargin=0.42in\topsep=0pt\parsep=0pt}
+\item\relax
+Recovering an initial 2D temperature field from a diffused, noisy observation, known as the Inverse Heat Conduction Problem (IHCP), is severely ill-posed: heat dissipation exponentially attenuates high-frequency spatial modes, erasing sharp defects and amplifying noise upon inversion. In modern composites, transport is governed by fiber-induced anisotropy, with heat flowing up to an order of magnitude faster along local fibers while halting at adiabatic cavities. Classical deterministic solvers such as Tikhonov regularization suppress noise only by blurring sharp features without uncertainty quantification, whereas standard isotropic diffusion models (DDPMs) rely on uniform corruption that disregards material anisotropy when recovering the initial temperature field. We introduce \textbf{Physics-Informed Anisotropic Diffusion (PIAD)}, replacing the isotropic process of standard DDPMs with anisotropic, fiber-aligned conservative transport across forward diffusion, iterative denoising, and a differentiable PDE residual loss, while leaving total energy conservation unoptimized as an independent physical audit. Trained solely on elementary single-material primitives with simple fiber layups and evaluated zero-shot on strongly anisotropic materials (up to $30{:}1$) and intricate, non-convex, perforated geometries never seen during training, PIAD consistently outperforms both Tikhonov and isotropic DDPMs (which degrade below Tikhonov out-of-distribution) and converges roughly $6\times$ faster. Notably, while anisotropic transport drives the main gains in reconstruction accuracy, the PDE residual proves decisive for out-of-distribution physical fidelity, cutting gradient error by $11.8\%$ ($H^1$, $p < 10^{-16}$), lowering energy drift to $1.27\%$, halving seed variance, and yielding markedly more reliable uncertainty estimates.
+\end{list}
+\vspace{6pt}
+
+% PAGE-1 HERO FIGURE (FIXED RIGHT UNDER ABSTRACT ON PAGE 1)
+\begin{center}
+  \captionsetup{hypcap=false}
+  \includegraphics[width=\linewidth]{figures/paper_fig0_hero.pdf}
+  \captionof{figure}{\textbf{Zero-shot thermal inversion on an unseen spur gear ($r = 10.4{:}1$, $t = 0.012$).} Heat from a sharp initial crack ($T_0$) diffuses along radial fibers (gold), losing $75\%$ of peak temperature into a smeared observation ($T_t$). Tikhonov (B0) and standard isotropic DDPM (D0) blur the defect into a faint blob, whereas PIAD (D2), trained only on elementary primitives, recovers the sharp crack geometry.}
+  \label{fig:hero}
+\end{center}
+\vspace{2pt}
+
+% 1. INTRODUCTION
+\section{Introduction}
+\label{sec:intro}
+
+Estimating an initial 2D temperature field $T_0(x,y)$ from a later, noisy thermal observation $T_t(x,y)$, known as the Inverse Heat Conduction Problem (IHCP) \cite{beck1985inverse}, is central to non-destructive inspection and thermal fault localization. Consider the gear in Figure~\ref{fig:hero}: rather than spreading in circles, heat from a thin crack streams outward along radial fibers while halting at exterior walls and cavities. Forward heat transport acts as an exponential low-pass filter, attenuating spatial Fourier modes of wavenumber $\mathbf{k}$ as $\exp(-t\,\mathbf{k}^\top\mathbf{K}\mathbf{k})$: over $95\%$ of high-frequency edge energy vanishes before observation while low-frequency modes survive, causing naive inversion to amplify noise.
+
+In engineering composites such as carbon-fiber polymers (CFRP) or pyrolytic graphite, \emph{fiber-induced anisotropy} makes conductivity $10\text{--}30\times$ larger along local fibers than across them via a spatially varying tensor $\mathbf{K}(x,y)$, while walls, bolt holes, slots, and insulating inserts act as \emph{adiabatic barriers} where heat flux vanishes. Deterministic Tikhonov regularization \cite{tikhonov1977solutions,hansen1992analysis} suppresses noise only by smoothing sharp defects, incurs large energy drift, and lacks uncertainty quantification (UQ). Standard denoising diffusion models (DDPMs) \cite{ho2020ddpm,nichol2021improved} enable multi-sample UQ, but corrupt fields with uniform isotropic noise blind to fiber directionality. Recent PDE-inspired generative methods, including Inverse Heat Dissipation \cite{rissanen2023generative}, Blurring Diffusion \cite{hoogeboom2023blurring}, Cold Diffusion \cite{bansal2023cold}, and Physics-Informed Diffusion \cite{bastek2025physics}, treat isotropic blurs on unmasked domains or omit strongly anisotropic transport under zero-shot shift.
+
+\paragraph{Approach and contributions.}
+We introduce \textbf{Physics-Informed Anisotropic Diffusion (PIAD)}, aligning generative diffusion with conservative directional heat transport: (1) we couple a zero-leakage, differentiable 9-point finite-volume (FVM) solver ($O(1)$-memory exact adjoint) with a conservative fluctuating anisotropic SPDE and an iterative stochastic reverse sampler ($K=32$) for UQ (\S\ref{sec:method}); (2) we test strict \emph{zero-shot} generalization from four elementary single-material primitives with straight or wavy fibers to four unseen, non-convex, perforated engineering geometries with curved fibers and bi-material pockets (\S\ref{sec:setup}); and (3) across parameter-matched ($27\text{M}$) 5-seed benchmarks with paired Wilcoxon and Holm--Bonferroni tests, we separate anisotropic transport (preventing OOD collapse and accelerating convergence $\sim 6\times$) from the PDE residual (sharpening OOD thermal gradients $H^1$, lowering unoptimized energy drift, stabilizing seeds, and improving UQ calibration; \S\ref{sec:results}--\ref{sec:uq}).
+
+% 2. METHOD
+\section{Physics-Informed Anisotropic Diffusion (PIAD)}
+\label{sec:method}
+
+We formulate thermal inversion on a 2D Cartesian grid $\Omega = [0,1]^2$ ($N=64$), summarized in Figure~\ref{fig:method}.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.93\linewidth]{figures/paper_fig1_method_overview.pdf}
+  \caption{\textbf{PIAD training and inference pipeline.} \textbf{(a,b)} Heat from an initial defect $T_0$ on an unseen CFRP airfoil diffuses along contour-following fibers (gold) into $T_t$. \textbf{(c)} \emph{Training}: a U-Net predicts $\hat{T}_0$ under masked $L_1$ and a differentiable FVM forward residual ($\hat{T}_0 \mapsto \hat{T}_t$), leaving energy conservation unoptimized. \emph{Inference}: $S=40$ steps over $K=32$ trajectories yield mean $\bar{T}_0$ and std $\sigma$.}
+  \label{fig:method}
+\end{figure}
+
+\subsection{Shape--Material Decoupling and Fluctuating Anisotropic SPDE}
+To generalize across arbitrary shapes and fiber layups, we decouple geometry from material properties via a binary solid mask $M(x,y) \in \{0,1\}$ and local fiber angle $\theta(x,y) \in [0,\pi)$ with principal conductivities $k_\parallel \ge k_\perp > 0$:
+\begin{equation}
+  \mathbf{K}_{\mathrm{eff}}(x,y) = M(x,y)\,\mathbf{R}(\theta)\operatorname{diag}(k_\parallel, k_\perp)\mathbf{R}(\theta)^\top,
+  \label{eq:tensor}
+\end{equation}
+where $\mathbf{R}(\theta)$ is the 2D rotation matrix and $r = k_\parallel/k_\perp$ is the anisotropy ratio. Oblique fibers yield nonzero off-diagonal entries $k_{xy}$ that redirect heat along fiber paths, while adiabatic Neumann boundaries ($\mathbf{n}\cdot\mathbf{K}_{\mathrm{eff}}\nabla T = 0$) block flux across walls and holes, conserving total thermal energy $\int_{M=1} T\,dA$.
+
+Instead of pixel-wise isotropic Gaussian noise as in standard DDPMs, we model forward corruption with the conservative \emph{Fluctuating Anisotropic Heat SPDE} from Landau--Lifshitz fluctuating hydrodynamics \cite{landau1959fluid} and its finite-volume discretization \cite{donev2010accuracy}:
+\begin{equation}
+  dT = \nabla \cdot (\mathbf{K}_{\mathrm{eff}}\nabla T)\,dt + \sigma\,\nabla \cdot \!\left(M\,\mathbf{K}_{\mathrm{eff}}^{1/2}\,d\mathbf{W}_t\right),
+  \label{eq:spde}
+\end{equation}
+followed by sensor noise $T_t^{\mathrm{obs}} = M\odot(T(t)+\epsilon_{\mathrm{obs}})$, $\epsilon_{\mathrm{obs}} \sim \mathcal{N}(0,\sigma_{\mathrm{obs}}^2\mathbf{I})$. Placing noise inside $\nabla\cdot(\cdot)$ treats fluctuations as random microscopic \emph{fluxes} exchanging heat between adjacent solid cells while conserving energy; scaling by $\mathbf{K}_{\mathrm{eff}}^{1/2}$ satisfies discrete Fluctuation--Dissipation balance ($\mathbf{K}_{\mathrm{eff}}^{1/2}(\mathbf{K}_{\mathrm{eff}}^{1/2})^\top = \mathbf{K}_{\mathrm{eff}}$), channeling noise along fibers and blocking it at voids. Discretizing Eq.~\eqref{eq:spde} via a symmetric quadrant 9-point Finite-Volume Method (FVM) \cite{aavatsmark2002mpfa,sharma2007preserving} with masked harmonic face conductivities ensures bit-exact zero leakage across holes, $\mathcal{O}(h^2)$ accuracy, conservation ($\Delta E_{\mathrm{rel}} < 10^{-6}$ in \texttt{fp32}), CFL stability ($\eta = 0.5$), and an exact self-adjoint $O(1)$-memory backward pass for $\mathcal{F}^t$.
+
+\subsection{Architecture, Two-Term Loss, and Iterative Reverse UQ}
+Our denoiser is a 4-level Conditional U-Net ($27{,}020{,}481$ parameters) taking five masked input channels ($M T_t$, $M k_{xx}$, $M k_{xy}$, $M k_{yy}$, $M$) and a log-warped time embedding $\tilde{t}$ to predict $\hat{T}_0 = M\odot(T_t + f_\theta)$. With $N_M = \sum M$ solid pixels, we minimize a strictly two-term masked objective:
+\begin{equation}
+  \mathcal{L}_{\mathrm{tot}} = \mathcal{L}_1(M\hat{T}_0,\, M T_0) + \frac{\lambda_{\mathrm{pde}}}{N_M}\left\|M\odot\left(\mathcal{F}^t(\hat{T}_0;\mathbf{K}_{\mathrm{eff}},M) - T_t\right)\right\|_2^2.
+  \label{eq:loss}
+\end{equation}
+In Figure~\ref{fig:method}c, the FVM block precedes the PDE loss because it forwards $\hat{T}_0 \mapsto \hat{T}_t = \mathcal{F}^t(\hat{T}_0)$ to check whether diffusing the reconstruction matches $T_t$. A 3-seed pilot (Appendix~\ref{app:curves}) showed masked $L_1$ beats $L_2$ on sharp SSIM ($0.951$ vs.\ $0.932$), smooth RMSE ($-17.9\%$), and iterative gain. Crucially, Eq.~\eqref{eq:loss} omits any energy penalty, preserving First-Law energy drift as an independent audit.
+
+At inference, starting from $T^{(S)} = T_t$ on a quadratic schedule $t_s = t_{\max}(s/S)^2$ ($S=40$), we rewind via a physics-guided Cold-Diffusion step \cite{bansal2023cold} with conservative anisotropic noise:
+\begin{equation}
+  T^{(j-1)} = T^{(j)} - \mathcal{F}^{t_j}(\hat{T}_0^{(j)}) + \mathcal{F}^{t_{j-1}}(\hat{T}_0^{(j)}) + \gamma_{\mathrm{rev}}\,\sigma\sqrt{\Delta t_j}\,\nabla_h\!\cdot\!(M\mathbf{K}_{\mathrm{eff}}^{1/2}\mathbf{Z}_j).
+  \label{eq:reverse}
+\end{equation}
+During training, PIAD samples $(M, \mathbf{K}_{\mathrm{eff}}, T_0)$, simulates $T_t$ online via Eq.~\eqref{eq:spde}, predicts $\hat{T}_0$, propagates $\hat{T}_0 \mapsto \hat{T}_t$ through FVM, and updates $\theta$ via Eq.~\eqref{eq:loss}. At test time, $S=40$ steps of Eq.~\eqref{eq:reverse} over $K=32$ trajectories ($\gamma_{\mathrm{rev}}=0.50$) yield ensemble mean $\bar{T}_0$ and spatial uncertainty $\sigma_{\mathrm{UQ}}$.
+
+% 3. EXPERIMENTAL SETUP
+\section{Experimental Setup}
+\label{sec:setup}
+
+\paragraph{Compositional dataset (simple to complex).}
+Our $64 \times 64$ benchmark spans five materials: aluminum ($1{:}1$), hardwood ($2.5{:}1$), GFRP ($4\text{--}6{:}1$), CFRP ($10\text{--}20{:}1$), and pyrolytic graphite ($25\text{--}30{:}1$). Initial sources $T_0$ split $50/50$ between smooth multi-peak Gaussians and sharp defects (rotated rectangles, $2\text{--}3\text{ px}$ cracks, annular rings). At $t_{\max} = 0.012$ ($\sigma = 0.02$, $\sigma_{\mathrm{obs}} = 0.01$), high-frequency power ($k \ge 8$) decays by $95.71\%$ while mode 1 retains $79.19\%$. Disjoint splits \texttt{train} ($12{,}000$), \texttt{val} ($1{,}000$), and \texttt{test\_id} ($1{,}000$) use \emph{only} four single-material primitives (plates, disks, L/T-brackets, plates with $1\text{--}3$ holes) with straight or sinusoidal fibers; \texttt{test\_ood} ($800$, $200$/shape) introduces four unseen non-convex perforated shapes (NACA airfoil, involute spur gear, multi-bolt flange, slotted brake rotor) with unseen curved fibers (boundary-tangent, radial, vortex) and bi-material insulating pockets. All tuning uses \texttt{val} only.
+
+\paragraph{Controlled model ladder and statistical protocol.}
+Under fixed capacity and compute, we compare:
+(i) \textbf{B0 (Tikhonov)}, matrix-free \texttt{fp64} CG/L-BFGS-B ($T \ge 0$) using the exact FVM operator and validation-oracle $\alpha^*(t)$ over 25 strengths ($H^1/L^2$);
+(ii) \textbf{D0 (Isotropic)}, conditional cosine DDPM ($1000 \to 40$ steps, $K=32$) with the same $27\text{M}$ U-Net;
+(iii) \textbf{D1 (Anisotropic)}, our anisotropic transport and reverse sampler ($\lambda_{\mathrm{pde}} = 0$); and
+(iv) \textbf{D2 (PIAD, Ours)}, D1 plus the FVM PDE loss ($\lambda_{\mathrm{pde}} = 2.0$, $5\text{k}$ warmup; $\gamma_{\mathrm{rev}} = 0.50$).
+D0, D1, and D2 share the identical $27\text{M}$ U-Net, AdamW schedule ($100\text{k}$ steps, batch $64$, EMA $0.999$), and 5 seeds (\texttt{101--505}). Inside $M=1$, we evaluate masked \textbf{RMSE} ($\downarrow$), \textbf{SSIM} ($\uparrow$), relative \textbf{Sobolev $H^1$} error ($\downarrow$, combining value and gradient $\nabla T$ fidelity), unoptimized \textbf{Energy Drift} $\Delta E_{\mathrm{rel}} = |\sum M\hat{T}_0 - \sum M T_t| / \sum M T_t$ ($\downarrow$), and \textbf{UQ 90\% Coverage} (target $90\%$, plus ECE and Spearman $\rho_s$). Because 5-seed paired tests bottom out at $p = 0.0625$, we report sample-level paired \textbf{Wilcoxon signed-rank tests} ($N=1000$ ID, $N=800$ OOD, seed-averaged) with \textbf{Holm--Bonferroni} correction \cite{holm1979simple} and $10{,}000$-resample \textbf{Bootstrap 95\% CIs}.
+
+% 4. RESULTS AND ABLATION STUDY
+\section{Results and Ablation Study}
+\label{sec:results}
+
+Table~\ref{tab:main} reports ID and Zero-Shot OOD results, with qualitative maps in Fig.~\ref{fig:ood_qual} and ablation bars in Fig.~\ref{fig:ablation} (full breakdowns in Appendices~\ref{app:ood}--\ref{app:stats}).
+
+\input{tables/table1_paper5}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.85\linewidth]{figures/paper_fig2_ood_3shapes.pdf}
+  \caption{\textbf{Zero-shot OOD reconstructions and UQ on the remaining three unseen shapes} (complementing Fig.~\ref{fig:hero}). Gold lines show local fibers on $T_t$. B0 blurs sharp defects; isotropic D0 distorts asymmetric peaks; D1 and D2 localize defects sharply without leakage, while D2 UQ Std highlights ambiguous regions.}
+  \label{fig:ood_qual}
+\end{figure}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.87\linewidth]{figures/paper_fig3_ablation_4metrics.pdf}
+  \caption{\textbf{Ablation across ID ($N=1000$) and Zero-Shot OOD ($N=800$).} Error bars show 5-seed std (bootstrap SE for $H^1$). Anisotropic transport (D1) prevents the OOD collapse of D0; adding the PDE residual (D2) cuts OOD $H^1$ error by $11.8\%$ ($p < 10^{-16}$), lowers energy drift by $10.8\%$ vs.\ D1 ($20.6\times$ below B0), and halves seed std.}
+  \label{fig:ablation}
+\end{figure}
+
+\subsection{Anisotropic Transport Prevents OOD Collapse (B0, D0 vs.\ D1, D2)}
+On familiar primitives (\texttt{test\_id}), isotropic D0 improves over Tikhonov B0 (RMSE $0.0657$ vs.\ $0.0830$; SSIM $0.9318$ vs.\ $0.6206$), while anisotropic transport (D1, D2) cuts ID RMSE by another $25\%$ to $0.0492\text{--}0.0496$ (win rate $90.9\%$, $p_{\mathrm{Holm}} < 10^{-16}$). Under Zero-Shot OOD shift (\texttt{test\_ood}), however, \textbf{isotropic DDPM (D0) degrades below classical Tikhonov B0} in RMSE ($0.0880$ vs.\ $0.0771$, losing on $70.9\%$ of samples) and gradient error $H^1$ ($0.9581$ vs.\ $0.7483$, $p_{\mathrm{Holm}} < 10^{-16}$). Without directional transport, D0 relies on shape correlations that fail once curved fibers bend heat around cavities (hallucinating symmetric peaks on the NACA airfoil, Fig.~\ref{fig:ood_qual}, row 1). Conversely, PIAD (D2) generalizes zero-shot, cutting OOD RMSE by $26.5\%$ vs.\ D0 ($88.4\%$ wins) and $16.1\%$ vs.\ B0 ($78.1\%$ wins), with SSIM $0.9229$ vs.\ $0.6343$ (B0) and $0.8836$ (D0), all at $p_{\mathrm{Holm}} < 10^{-16}$.
+
+\subsection{Why the PDE Residual Matters: Physical Fidelity and OOD Stability (D1 vs.\ D2)}
+Comparing D1 ($\lambda_{\mathrm{pde}}=0$) against full PIAD (D2) reveals an instructive split. On \texttt{test\_id}, D1 and D2 perform nearly identically on classical metrics (RMSE $0.0492$ vs.\ $0.0496$; energy drift $0.82\%$ vs.\ $0.81\%$, $p_{\mathrm{Holm}}=0.71$ n.s.), as $12{,}000$ examples of four primitives suffice for D1 to learn in-distribution transport implicitly. Out-of-distribution on physics-sensitive metrics, the differentiable PDE residual proves decisive:
+(i) \textbf{Gradient fidelity ($H^1$):} D2 cuts OOD Sobolev $H^1$ error by $\mathbf{11.8\%}$ over D1 ($0.6356$ vs.\ $0.7206$, $63.1\%$ wins, $p_{\mathrm{Holm}} < 10^{-16}$), visible on the spur-gear crack (Fig.~\ref{fig:hero});
+(ii) \textbf{Emergent energy conservation:} with no energy term in Eq.~\eqref{eq:loss}, D2 achieves $\mathbf{0.81\%}$ (ID) and $\mathbf{1.27\%}$ (OOD) drift, cutting OOD drift $\mathbf{10.8\%}$ vs.\ D1 ($p_{\mathrm{Holm}} = 3.05\times 10^{-13}$) and $20.6\times$ vs.\ B0 ($26.18\%$); and
+(iii) \textbf{OOD accuracy and stability:} D2 lowers OOD RMSE ($0.0647$ vs.\ $0.0667$, $p_{\mathrm{Holm}} = 2.01\times 10^{-7}$), halves seed std ($\pm 0.0032$ vs.\ $\pm 0.0067$), cuts drift std $3.3\times$, and lowers flange RMSE $41\%$ ($0.0163$ vs.\ $0.0278$, Table~\ref{tab:ood_geoms}).
+
+% 5. UQ, TRAINING DYNAMICS, AND LIMITATIONS
+\section{Uncertainty Quantification, Dynamics, and Limitations}
+\label{sec:uq}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.76\linewidth]{figures/paper_fig4_uq_and_dynamics.pdf}
+  \caption{\textbf{OOD uncertainty calibration and convergence.} \textbf{(a)} Empirical vs.\ nominal coverage on \texttt{test\_ood} ($K=32$, 5-seed mean $\pm$ std): D0 is severely overconfident ($28.3\%$ at $90\%$), while D2 tracks the ideal diagonal closest. \textbf{(b)} Validation RMSE over the first $30\text{k}$ steps: anisotropic physics speeds convergence $\sim 6\times$ over D0.}
+  \label{fig:uq_dyn}
+\end{figure}
+
+\paragraph{UQ calibration and convergence.}
+Figure~\ref{fig:uq_dyn}a evaluates the $K=32$ trajectories on \texttt{test\_ood} (Table~\ref{tab:uq}). Isotropic D0 is severely overconfident, covering $38.8\%$ (ID) and $28.3\%$ (OOD) at $90\%$ nominal level (ECE $0.335$). Anisotropic sampling lifts OOD coverage to $70.2\%$ (D1) and $73.3\%$ (D2, ECE $0.058$ vs.\ $0.078$, $3.5\times$ lower seed std), with strong error-uncertainty correlation (Spearman $\rho_s = 0.776$ ID, $0.718$ OOD) and localized variance around defects (Fig.~\ref{fig:ood_qual}, col.\ 7); ensemble averaging lowers RMSE to $0.0372$ (ID) and $0.0550$ (OOD). Figure~\ref{fig:uq_dyn}b shows anisotropic physics accelerates convergence $\sim 6\times$, dropping D1/D2 from $0.093$ to $0.051$ RMSE in $5\text{k}$ steps (vs.\ $0.088$ for D0) and plateauing near $22\text{k}$ steps.
+
+\paragraph{Limitations.}
+Three limitations remain: (i) $\gamma_{\mathrm{rev}}=0.50$ was tuned at $20\text{k}$ steps ($89.9\%$ val coverage), leaving $100\text{k}$-step $90\%$ coverage mildly under-dispersed ($80.6\%$ ID, $73.3\%$ OOD), addressable by recalibration or early stopping; (ii) tests use synthetic 2D $64\times 64$ FVM data, motivating validation on finer grids, independent FEM solvers (avoiding inverse crime), $128\times 128$ domains, and thermography; and (iii) 3D laminates and inference-time guidance \cite{chung2023dps} or neural operators remain future work.
+
+% 6. CONCLUSION
+\section{Conclusion}
+\label{sec:conclusion}
+
+We introduced Physics-Informed Anisotropic Diffusion (PIAD) for 2D Inverse Heat Conduction in fiber-reinforced composites. Replacing uniform Gaussian corruption with a conservative fluctuating anisotropic SPDE, a differentiable FVM PDE residual, and directional reverse sampling, PIAD generalizes zero-shot from simple primitives to unseen, strongly anisotropic, non-convex perforated geometries. Across 5-seed benchmarks, PIAD beats Tikhonov and parameter-matched isotropic DDPMs, converges $\sim 6\times$ faster, conserves energy within $1.27\%$ without energy supervision, and provides localized UQ. Overall, fiber-aligned transport drives accuracy and zero-shot generalization, while the PDE residual delivers decisive OOD gains in gradient fidelity, conservation, and stability.
+
+% REFERENCES (EXCLUDED FROM 5-PAGE LIMIT)
+\clearpage
+\bibliographystyle{plain}
+\bibliography{references}
+
+% APPENDIX (EXCLUDED FROM 5-PAGE LIMIT)
+\clearpage
+\appendix
+
+\section{Per-Geometry OOD Breakdown and Spectral Recovery}
+\label{app:ood}
+
+Table~\ref{tab:ood_geoms} breaks down zero-shot OOD performance across each unseen geometry. PIAD (D2) achieves its largest gain over D1 on the multi-bolt flange ($-41\%$ RMSE, SSIM $0.9825$) and improves on the spur gear (matching Fig.~\ref{fig:hero}), while remaining competitive on the thin NACA airfoil and brake rotor with bi-material pockets. Figure~\ref{fig:psd} confirms that D1 and D2 closely track the ground-truth radial Fourier PSD into the damped high-frequency regime ($k \ge 8$), whereas Tikhonov (B0) loses high-frequency energy.
+
+\input{tables/table2_ood_geoms}
+
+\begin{figure}[!ht]
+  \centering
+  \includegraphics[width=\linewidth]{figures/fig4_radial_psd.pdf}
+  \caption{\textbf{High-frequency spectral recovery (2D radial Fourier PSD).} D1 and D2 closely track the ground-truth $T_0$ spectrum into the strongly attenuated high-frequency regime ($k \ge k_{\mathrm{Nyq}}/4$), whereas B0 loses high-frequency energy.}
+  \label{fig:psd}
+\end{figure}
+
+\clearpage
+\section{Full Paired Statistical Tests and UQ Metrics}
+\label{app:stats}
+
+Table~\ref{tab:stats} details all per-sample paired statistical comparisons ($N=1000$ ID, $N=800$ OOD) with $10{,}000$-resample Bootstrap 95\% CIs, sample win rates, and Holm--Bonferroni adjusted Wilcoxon $p$-values. Table~\ref{tab:uq} reports complete UQ calibration metrics ($K=32$), including Pearson $r$, Spearman $\rho_s$, ECE, $90\%/95\%$ coverage, and ensemble-mean RMSE.
+
+\input{tables/table_stats}
+\input{tables/table3_uq}
+
+\clearpage
+\section{Full Training Dynamics and Validation Pilot}
+\label{app:curves}
+
+Figure~\ref{fig:curves} shows the complete $100\text{k}$-step training dynamics across all five seeds for D0, D1, and D2. Prior to the full runs, a 3-seed $\times$ $15\text{k}$-step validation pilot ($\lambda_{\mathrm{pde}}=0$) compared masked $L_1$ against masked $L_2$: masked $L_1$ won across all primary criteria under 40-step sampling (RMSE $0.0456$ vs.\ $0.0472$; smooth RMSE $0.0200$ vs.\ $0.0243$, $-17.9\%$; sharp SSIM $0.9510$ vs.\ $0.9324$; HF-LSD $0.946\text{ dB}$ vs.\ $1.104\text{ dB}$) and was the only loss under which iterative sampling improved over one-step prediction (cutting energy drift $3.7\times$, from $2.18\%$ to $0.59\%$). Subsequent validation sweeps selected $\lambda_{\mathrm{pde}} = 2.0$ from $\{0.1, 0.5, 1.0, 2.0, 5.0\}$ and $\gamma_{\mathrm{rev}} = 0.50$ from 9 candidates in $[0.05, 1.5]$.
+
+\begin{figure}[!ht]
+  \centering
+  \includegraphics[width=\linewidth]{figures/fig6_learning_curves.pdf}
+  \caption{\textbf{Full $100\text{k}$-step training dynamics across 5 seeds (mean $\pm$ std).} Anisotropic diffusion (D1, D2) converges $\sim 6\times$ faster than D0 on both smooth hot-spots and sharp defects; D2's PDE residual drops smoothly during the $5\text{k}$-step warmup and remains stable throughout training.}
+  \label{fig:curves}
+\end{figure}
+
+\end{document}

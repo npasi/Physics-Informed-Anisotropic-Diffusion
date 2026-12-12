@@ -1,11 +1,4 @@
-"""Phase 0 verification suite for materials, fiber topologies, 2D geometries & sources.
-
-Covers ROADMAP.md gate G0.7:
-- 100% of 500 sampled ID & OOD shapes have single 4-connected solid component.
-- 100% meet minimum wall thickness >= 4 px (at 64x64).
-- 100% have strictly SPD tensors (lambda_min(K) > 0) on M = 1 and bit-exact 0 on M = 0.
-- Strict disjointness between Train/ID and OOD geometry & fiber topology sets.
-"""
+"""Tests for materials, fiber topologies, 2D geometries, and initial thermal sources."""
 
 from __future__ import annotations
 
@@ -35,7 +28,7 @@ def test_strict_train_ood_taxonomy_disjointness() -> None:
 
 
 def test_g07_geometry_and_spd_integrity_500_samples() -> None:
-    """G0.7: Audit 500 sampled ID & OOD shapes, SPD tensors, and initial thermal sources."""
+    """Audit 500 sampled ID & OOD shapes, SPD tensors, and initial thermal sources."""
     rng = np.random.default_rng(42)
     all_geoms = list(TRAIN_GEOMETRIES) + list(OOD_GEOMETRIES)
     n_total = 500

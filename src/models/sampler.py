@@ -1,4 +1,4 @@
-"""Iterative Cold-Diffusion + Variant B stochastic reverse sampler (BLUEPRINT Sec. 5).
+"""Iterative Cold-Diffusion + conservative anisotropic stochastic reverse sampler.
 
 From the observation T^(s) = T_obs at horizon t_obs, iterate over the quadratic schedule
 t_j = t_max (j/S)^2 restricted to t_j < t_obs:

@@ -1,4 +1,4 @@
-"""Baseline B2: Parameter-matched Conditional Isotropic DDPM (BLUEPRINT Sec. 7).
+"""Baseline D0: Parameter-matched Conditional Isotropic DDPM.
 
 Reuses the exact 5-channel ``ConditionalUNet`` (27,020,481 trainable parameters,
 ``log_warp_time=False``, ``residual_t0_prediction=False``) with conditioning input
@@ -52,9 +52,7 @@ def _seed_everything(seed: int) -> None:
         torch.cuda.manual_seed_all(seed)
 
 
-# --------------------------------------------------------------------------------------
 # Conditioning & Cosine Schedule
-# --------------------------------------------------------------------------------------
 def log_warp_horizon(t: Tensor, t_max: float = 0.012, t_ref: float = 1e-4) -> Tensor:
     """Map physical horizon t in [0, t_max] to normalized [0, 1] log-warped scalar."""
     denom = math.log(1.0 + t_max / t_ref)
@@ -110,9 +108,7 @@ class CosineDDPMSchedule:
         return (sa * x0 + so * noise) * mask
 
 
-# --------------------------------------------------------------------------------------
 # Model builder & 40-step DDIM/DDPM Reverse Sampler
-# --------------------------------------------------------------------------------------
 @dataclass
 class B2Config:
     name: str = "b2_isotropic_ddpm"
@@ -271,9 +267,7 @@ def sample_b2(
     return x.view(K, B, *x.shape[1:])
 
 
-# --------------------------------------------------------------------------------------
 # Trainer
-# --------------------------------------------------------------------------------------
 class B2Trainer:
     def __init__(self, cfg: B2Config, seed: int, device: torch.device, data: dict, val: dict | None = None) -> None:
         self.cfg = cfg

@@ -1,0 +1,19 @@
+\begin{table}[!ht]
+\centering
+\caption{\textbf{Uncertainty Quantification calibration} ($K=32$ stochastic reverse samples, 5-seed mean $\pm$ std).}
+\label{tab:uq}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{llcccccc}
+\toprule
+Split & Model & Pearson $r$ $\uparrow$ & Spearman $\rho_s$ $\uparrow$ & ECE $\downarrow$ & Cov 90\% & Cov 95\% & Ens. RMSE $\downarrow$ \\
+\midrule
+ID & \textbf{D0} & $0.414 \pm 0.025$ & $0.743 \pm 0.002$ & $0.2656 \pm 0.0540$ & $38.8 \pm 7.7\%$ & $42.5 \pm 7.3\%$ & $0.0507 \pm 0.0008$ \\
+ID & \textbf{D1} & $0.507 \pm 0.034$ & $0.781 \pm 0.019$ & $0.0658 \pm 0.0123$ & $79.7 \pm 0.7\%$ & $82.3 \pm 0.8\%$ & $0.0376 \pm 0.0011$ \\
+ID & \textbf{D2} & $0.512 \pm 0.028$ & $0.776 \pm 0.019$ & $0.0696 \pm 0.0165$ & $80.6 \pm 0.9\%$ & $83.2 \pm 1.0\%$ & $0.0372 \pm 0.0008$ \\
+\midrule
+OOD & \textbf{D0} & $0.330 \pm 0.056$ & $0.702 \pm 0.055$ & $0.3345 \pm 0.0479$ & $28.3 \pm 8.0\%$ & $31.7 \pm 8.7\%$ & $0.0801 \pm 0.0053$ \\
+OOD & \textbf{D1} & $0.319 \pm 0.061$ & $0.714 \pm 0.065$ & $0.0776 \pm 0.0288$ & $70.2 \pm 3.9\%$ & $74.0 \pm 3.4\%$ & $0.0562 \pm 0.0077$ \\
+OOD & \textbf{D2} & $0.352 \pm 0.049$ & $0.718 \pm 0.023$ & $0.0581 \pm 0.0033$ & $73.3 \pm 1.1\%$ & $76.8 \pm 1.2\%$ & $0.0550 \pm 0.0030$ \\
+\bottomrule
+\end{tabular}}
+\end{table}

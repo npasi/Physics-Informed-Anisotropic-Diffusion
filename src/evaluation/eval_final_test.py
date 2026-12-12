@@ -1,7 +1,7 @@
 """Unified final test evaluation on test_id.h5 (1000) & test_ood.h5 (800) for B0, D0, D1, D2.
 
 Model nomenclature:
-  B0 : Tikhonov Deterministico (h1_gradient/clip with val-calibrated oracle alpha*(t))
+  B0 : Tikhonov regularization (h1_gradient/clip with val-calibrated oracle alpha*(t))
   D0 : Isotropic Diffusion (5 seeds x 100k, B2, 27,020,481 params)
   D1 : Anisotropic Diffusion (5 seeds x 100k, A1, lambda_pde=0, 27,020,481 params)
   D2 : Physics-Informed Anisotropic Diffusion (5 seeds x 100k, OURS, lambda_pde=2.0, 27,020,481 params)
@@ -33,18 +33,26 @@ import numpy as np
 import torch
 
 from src.baselines.isotropic_ddpm import B2Config, CosineDDPMSchedule, build_b2_model, sample_b2
-from src.evaluation.eval_pilot import load_ema
 from src.evaluation.metrics import energy_drift, radial_psd, reconstruction_metrics, uq_metrics
 from src.models.sampler import reverse_sample
 from src.physics.fast_rollout import fvm_forward_per_sample
+from src.training.trainer import TrainConfig, build_model
 
 SEEDS = (101, 202, 303, 404, 505)
 ECE_LEVELS = (0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9)
 
 
-# --------------------------------------------------------------------------------------
-# Helpers for loading test splits + metadata
-# --------------------------------------------------------------------------------------
+def load_ema(run_dir: Path, device, ckpt: str = "latest.pt"):
+    sd = torch.load(run_dir / ckpt, map_location=device, weights_only=False)
+    cfg = TrainConfig(**{
+        k: (tuple(v) if k in ("channel_mults", "attention_resolutions") else v)
+        for k, v in sd["config"].items()
+    })
+    model = build_model(cfg).to(device)
+    model.load_state_dict(sd["ema"])
+    return model.eval(), cfg, int(sd["step"])
+
+
 def load_split(path: str | Path, device: torch.device | None = None) -> dict:
     with h5py.File(path, "r") as f:
         out = {
@@ -123,9 +131,7 @@ def summarize_per_sample(arr: dict[str, np.ndarray], split: dict) -> dict:
     return out
 
 
-# --------------------------------------------------------------------------------------
-# B0 (Tikhonov Deterministico) — val-calibrated oracle alpha*(t) on CPU
-# --------------------------------------------------------------------------------------
+# B0 (Tikhonov) with val-calibrated oracle alpha*(t) on CPU
 def fit_b0_alpha_schedule_from_val(b1_val_npz: str | Path) -> tuple[np.ndarray, np.ndarray]:
     """Fit horizon-bucketed oracle alpha*(t) strictly on val.h5 (no test leakage)."""
     z = np.load(b1_val_npz, allow_pickle=True)
@@ -179,7 +185,7 @@ def eval_b0(splits: dict[str, dict], b1_val_npz: str, workers: int, out_dir: Pat
     edges, bucket_alphas = fit_b0_alpha_schedule_from_val(b1_val_npz)
     print(f"[B0] Val-calibrated alpha*(t): edges={edges.round(5).tolist()} alphas={bucket_alphas.tolist()}", flush=True)
 
-    report = {"model": "B0", "name": "Tikhonov Deterministico", "val_edges": edges.tolist(),
+    report = {"model": "B0", "name": "Tikhonov", "val_edges": edges.tolist(),
               "val_alphas": bucket_alphas.tolist(), "splits": {}}
     psd_save = {}
     qual_save = {}
@@ -235,9 +241,7 @@ def eval_b0(splits: dict[str, dict], b1_val_npz: str, workers: int, out_dir: Pat
     print(f"[B0] Saved results to {out_dir}", flush=True)
 
 
-# --------------------------------------------------------------------------------------
 # Neural models D0 (B2), D1 (A1), D2 (OURS) — 5 seeds on GPU
-# --------------------------------------------------------------------------------------
 def load_d0_ema(run_dir: Path, device: torch.device) -> tuple[torch.nn.Module, B2Config, CosineDDPMSchedule]:
     sd = torch.load(run_dir / "latest.pt", map_location=device, weights_only=False)
     cfg_raw = {k: (tuple(v) if k in ("channel_mults", "attention_resolutions") else v)

@@ -1,12 +1,4 @@
-"""Phase 0 verification suite for the conservative 9-point symmetric FVM solver.
-
-Covers ROADMAP.md gates:
-- G0.1: O(h^2) spatial convergence on smooth oblique anisotropic field.
-- G0.2: Exact First-Law thermal energy conservation (<1e-6 fp32, <1e-13 fp64).
-- G0.3: Bit-exact zero boundary flux & zero diagonal checkerboard corner leak.
-- G0.4: Exact self-adjointness & O(1)-VRAM adjoint gradient verification.
-- G0.5: CFL L2 stability across all 5 materials & monotonicity/undershoot audit.
-"""
+"""Tests for the conservative 9-point symmetric FVM solver."""
 
 from __future__ import annotations
 
@@ -28,7 +20,7 @@ from src.physics.materials import MATERIALS, generate_conductivity_field, make_g
 
 
 def test_g01_spatial_convergence_order() -> None:
-    """G0.1: Observed spatial convergence order p >= 1.90 for theta=30 deg, r=10."""
+    """Observed spatial convergence order p >= 1.90 for theta=30 deg, r=10."""
     theta_val = math.radians(30.0)
     k_par_val, k_perp_val = 1.0, 0.1
     sigma0 = 0.08
@@ -74,7 +66,7 @@ def test_g01_spatial_convergence_order() -> None:
 def test_g02_exact_first_law_energy_conservation(
     geometry: str, dtype: torch.dtype, tol: float
 ) -> None:
-    """G0.2: 500-step deterministic rollout conserves sum(M * T) to machine tolerance."""
+    """500-step deterministic rollout conserves sum(M * T) to machine tolerance."""
     rng = np.random.default_rng(7)
     mask_np = generate_geometry_mask(geometry, resolution=64, rng=rng)
     topo = "contour_sdf_tangent" if geometry == "naca_4digit_airfoil" else "sinusoidal"
@@ -105,7 +97,7 @@ def test_g02_exact_first_law_energy_conservation(
 
 
 def test_g03_no_diagonal_corner_leak_deterministic() -> None:
-    """G0.3: Zero heat crosses diagonal checkerboard void corner under 45 deg CFRP."""
+    """Zero heat crosses diagonal checkerboard void corner under 45 deg CFRP."""
     res = 32
     mask = torch.zeros((1, 1, res, res), dtype=torch.float64)
     # Bottom-left and top-right quadrants touch ONLY at diagonal corner (15,15)<->(16,16)
@@ -133,7 +125,7 @@ def test_g03_no_diagonal_corner_leak_deterministic() -> None:
 
 
 def test_g04_self_adjointness_and_exact_adjoint_gradcheck() -> None:
-    """G0.4: Exact symmetry <u, Lv> == <Lu, v> and exact-adjoint backward verification."""
+    """Exact symmetry <u, Lv> == <Lu, v> and exact-adjoint backward verification."""
     rng = np.random.default_rng(13)
     mask_np = generate_geometry_mask("naca_4digit_airfoil", resolution=32, rng=rng)
     mat = generate_conductivity_field(
@@ -205,7 +197,7 @@ def test_g04_self_adjointness_and_exact_adjoint_gradcheck() -> None:
 
 
 def test_g05_cfl_stability_and_nonnegativity_audit() -> None:
-    """G0.5: Monotonic L2 decay across all 5 materials; M-matrix non-negativity & oblique audit."""
+    """Monotonic L2 decay across all 5 materials and M-matrix non-negativity audit."""
     rng = np.random.default_rng(99)
     mask_np = generate_geometry_mask("perforated_plate", resolution=64, rng=rng)
     T0, _ = generate_initial_temperature(

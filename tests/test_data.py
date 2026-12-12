@@ -1,4 +1,4 @@
-"""Phase 1 tests for HDF5 dataset generation, strict OOD disjointness, and radial PSD check."""
+"""Tests for HDF5 dataset generation, strict OOD disjointness, and radial PSD check."""
 
 from __future__ import annotations
 

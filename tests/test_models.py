@@ -1,4 +1,4 @@
-"""Phase 1 tests for Conditional U-Net architecture parity and Tikhonov B1 baseline."""
+"""Tests for Conditional U-Net architecture parity and Tikhonov baseline."""
 
 from __future__ import annotations
 
@@ -67,7 +67,7 @@ def test_b2_ours_param_parity_and_resolution_portability() -> None:
 
 
 def test_g14_tikhonov_cg_lbfgs_and_l_curve() -> None:
-    """G1.4 unit check: CG & L-BFGS-B converge tightly, clean L-curve, beat raw T_t."""
+    """Verify CG & L-BFGS-B converge tightly, produce a clean L-curve, and beat raw T_t."""
     rng = np.random.default_rng(17)
     mask_np = generate_geometry_mask("perforated_plate", resolution=32, rng=rng)
     mat = generate_conductivity_field(mask_np, "carbon_fiber_cfrp", "straight", rng=rng)

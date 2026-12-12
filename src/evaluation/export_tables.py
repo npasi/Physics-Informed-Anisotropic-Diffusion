@@ -1,7 +1,7 @@
-"""Export Markdown & LaTeX tables and Phase 3/4 gate report from outputs/final_eval/.
+"""Export LaTeX benchmark tables from outputs/final_eval/.
 
-Uses the clean model nomenclature:
-  B0 : Tikhonov Deterministico
+Model nomenclature:
+  B0 : Tikhonov
   D0 : Isotropic Diffusion
   D1 : Anisotropic Diffusion
   D2 : Physics-Informed Anisotropic Diffusion
@@ -20,7 +20,7 @@ import numpy as np
 from scipy.stats import wilcoxon
 
 MODELS = [
-    ("B0", "Tikhonov Deterministico"),
+    ("B0", "Tikhonov"),
     ("D0", "Isotropic Diffusion"),
     ("D1", "Anisotropic Diffusion"),
     ("D2", "Physics-Informed Anisotropic Diffusion"),
@@ -91,9 +91,7 @@ def main() -> None:
             raise FileNotFoundError(f"Missing {p}")
         res[mid] = json.loads(p.read_text())
 
-    # ------------------------------------------------------------------
     # Table 1: Main 4-metric table (RMSE, SSIM, Energy Drift %, UQ Cov90)
-    # ------------------------------------------------------------------
     md = ["# Risultati Finali — Confronto B0 / D0 / D1 / D2 (5 seed, media ± std)", "",
           "## Tabella 1 — Le 4 Metriche Principe (In-Distribution vs Zero-Shot OOD)", "",
           "| Split | Modello | RMSE ↓ | SSIM ↑ | Errore Energia ΔE_rel ↓ | Copertura UQ 90% (target ~90%) |",
@@ -129,9 +127,7 @@ def main() -> None:
     tex1 += [r"\bottomrule", r"\end{tabular}", r"\end{table}", ""]
     (out_dir / "table1_main.tex").write_text("\n".join(tex1))
 
-    # ------------------------------------------------------------------
     # Table 2: OOD per-geometry breakdown (RMSE & SSIM) + Bi-material pocket
-    # ------------------------------------------------------------------
     md += ["", "## Tabella 2 — Breakdown Zero-Shot OOD per Geometria (RMSE ↓ / SSIM ↑)", "",
            "| Modello | NACA Airfoil | Spur Gear | Multi-Bolt Flange | Brake Rotor | Tasche Bi-Materiale |",
            "|---|:---:|:---:|:---:|:---:|:---:|"]
@@ -161,9 +157,7 @@ def main() -> None:
     tex2 += [r"\bottomrule", r"\end{tabular}", r"\end{table}", ""]
     (out_dir / "table2_ood_geoms.tex").write_text("\n".join(tex2))
 
-    # ------------------------------------------------------------------
     # Table 3: UQ Calibration (K=32)
-    # ------------------------------------------------------------------
     md += ["", "## Tabella 3 — Calibrazione UQ ($K=32$, D0 / D1 / D2)", "",
            "| Split | Modello | Pearson r ↑ | Spearman ρ ↑ | ECE ↓ | Cov 90% | Cov 95% | Ensemble RMSE ↓ |",
            "|---|---|:---:|:---:|:---:|:---:|:---:|:---:|"]
@@ -198,9 +192,7 @@ def main() -> None:
     tex3 += [r"\bottomrule", r"\end{tabular}", r"\end{table}", ""]
     (out_dir / "table3_uq.tex").write_text("\n".join(tex3))
 
-    # ------------------------------------------------------------------
     # Table S1: Full technical appendix metrics (PSNR, Sharp, HF-LSD, E_pde)
-    # ------------------------------------------------------------------
     md += ["", "## Tabella S1 — Appendice Tecnica Completa (Smooth/Sharp, PSNR, HF-LSD, E_pde)", "",
            "| Split | Modello | RMSE Smooth ↓ | RMSE Sharp ↓ | SSIM Sharp ↑ | PSNR ↑ | HF-LSD (dB) ↓ | E_pde ↓ |",
            "|---|---|:---:|:---:|:---:|:---:|:---:|:---:|"]
@@ -217,46 +209,6 @@ def main() -> None:
                 f"{_fmt(psnr, 1, 2)} | {_fmt(lsd, 1, 2)} | {_fmt(epde, 1e4, 2)}×10⁻⁴ |"
             )
 
-    # ------------------------------------------------------------------
-    # Phase 3 Gate Verification (G3.2 - G3.5)
-    # ------------------------------------------------------------------
-    gates = {}
-    for s in ("test_id", "test_ood"):
-        d0_r = _seed_vals(res["D0"], s, ("all", "rmse"))
-        d1_r = _seed_vals(res["D1"], s, ("all", "rmse"))
-        d2_r = _seed_vals(res["D2"], s, ("all", "rmse"))
-        d0_s = _seed_vals(res["D0"], s, ("all", "ssim"))
-        d1_s = _seed_vals(res["D1"], s, ("all", "ssim"))
-        d2_s = _seed_vals(res["D2"], s, ("all", "ssim"))
-        d1_de = _seed_vals(res["D1"], s, ("all", "energy_drift"))
-        d2_de = _seed_vals(res["D2"], s, ("all", "energy_drift"))
-        d1_pde = _seed_vals(res["D1"], s, ("all", "e_pde"))
-        d2_pde = _seed_vals(res["D2"], s, ("all", "e_pde"))
-        b0_r = _seed_vals(res["B0"], s, ("all", "rmse"))[0]
-        b0_sh_s = _seed_vals(res["B0"], s, ("sharp", "ssim"))[0]
-        d2_sh_s = _seed_vals(res["D2"], s, ("sharp", "ssim"))
-        d2_pr = _seed_vals(res["D2"], s, ("uq", "pearson_r"))
-        d2_sr = _seed_vals(res["D2"], s, ("uq", "spearman_rho"))
-        d2_c90 = _seed_vals(res["D2"], s, ("uq", "cov90"))
-
-        gates[s] = {
-            "G3.2_D1_beats_D0_rmse": bool(d1_r.mean() < d0_r.mean()),
-            "G3.2_D1_beats_D0_ssim": bool(d1_s.mean() > d0_s.mean()),
-            "G3.2_wilcoxon_p_rmse": _wilcoxon_p(d1_r, d0_r),
-            "G3.3_D2_energy_drift_drop_pct": float((1.0 - d2_de.mean() / d1_de.mean()) * 100.0),
-            "G3.3_D2_epde_drop_pct": float((1.0 - d2_pde.mean() / d1_pde.mean()) * 100.0),
-            "G3.3_D2_vs_D1_rmse": [float(d2_r.mean()), float(d1_r.mean())],
-            "G3.4_D2_beats_B0_rmse": bool(d2_r.max() < b0_r),
-            "G3.4_D2_beats_B0_sharp_ssim": bool(d2_sh_s.min() > b0_sh_s),
-            "G3.5_D2_uq_pearson_r": float(d2_pr.mean()),
-            "G3.5_D2_uq_spearman_rho": float(d2_sr.mean()),
-            "G3.5_D2_uq_cov90": float(d2_c90.mean()),
-            "G3.5_passed": bool(d2_pr.mean() > 0.50 and d2_sr.mean() > 0.50 and 0.85 <= d2_c90.mean() <= 0.95),
-        }
-
-    md += ["", "## Verifica Gate Phase 3 (`G3.2–G3.5`)", "", "```json", json.dumps(gates, indent=2), "```", ""]
-    (out_dir / "summary_tables.md").write_text("\n".join(md), encoding="utf-8")
-    (out_dir / "phase3_gates.json").write_text(json.dumps(gates, indent=2))
     print("\n".join(md))
 
 

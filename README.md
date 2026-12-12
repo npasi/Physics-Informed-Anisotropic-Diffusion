@@ -1,59 +1,102 @@
-# Physics-Informed Anisotropic Diffusion Models: 2D Inverse Heat Conduction Problem
+# Physics-Informed Anisotropic Diffusion for the 2D Inverse Heat Conduction Problem
 
-[![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-3776AB)](https://www.python.org/)
-[![PyTorch 2.2+](https://img.shields.io/badge/PyTorch-2.2%2B-EE4C2C)](https://pytorch.org/)
-[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+**Zero-Shot Generalization of Thermal Field Reconstruction to Unseen Fiber-Reinforced Geometries**  
+Niccolò Pasi, Gregorio Ceria — *Bocconi University & University of California, Berkeley*
 
-*UC Berkeley — MECENG 249* · [Technical Blueprint](BLUEPRINT.md) · [Execution Roadmap](ROADMAP.md)  
-**Progress:** Phases 0–1 verified (`17/17 pytest`, gates `G0.1`–`G1.4` passed) · **Next:** Phase 2 (`src/training/trainer.py`, `src/models/sampler.py`, L1 vs. L2 pilot)
+<p align="center">
+  <img src="paper/figures/berkeley_seal.png" width="105" alt="University of California, Berkeley" />
+</p>
 
----
+> **Paper:** [**`main.pdf`**](paper/main.pdf) (9 pages, main text in 5 pages) · **LaTeX source:** [`paper/main.tex`](paper/main.tex)
 
-## Abstract
-
-Recovering an initial temperature distribution $T_0(x,y)$ from a diffused, noisy observation $T_t(x,y)$—the 2D Inverse Heat Conduction Problem (IHCP)—is severely ill-posed in anisotropic engineering components, where directional thermal conductivities smear spatial features along fiber axes while adiabatic boundaries and interior holes halt heat flow. Classical Tikhonov regularization trades sharp-feature recovery for noise amplification, whereas standard isotropic diffusion models ignore directional transport physics. This project aligns generative diffusion directly with the governing anisotropic heat transport PDE, pairing a conservative differentiable finite-volume solver with a physics-informed Conditional U-Net to achieve sharp reconstruction, calibrated uncertainty quantification, and zero-shot generalization to unseen 2D engineering cross-sections.
-
-- **Shape–Material Decoupling:** Binary geometry mask $M \in \{0,1\}$ and conductivity tensor $\mathbf{K}_{\text{mat}}$ combine via $\mathbf{K}_{\text{eff}} = M \cdot \mathbf{K}_{\text{mat}}$ inside a conservative 9-point FVM solver with zero-flux boundaries.
-- **Physics-Aligned Forward Process:** Forward corruption follows conservative fluctuating anisotropic transport rather than isotropic Gaussian noise.
-- **Physics-Informed Reverse U-Net:** 5-channel Conditional U-Net trained with masked reconstruction + forward PDE residual loss (First-Law energy conservation kept unoptimized as a held-out audit) and stochastic reverse sampling for UQ.
-- **Zero-Shot OOD Generalization:** Trained on simple primitives and straight/wavy layups; evaluated zero-shot on complex cross-sections (CFRP NACA airfoil, spur gear, multi-bolt flange, slotted brake rotor), curved/vortex fibers, and bi-material pockets.
+<p align="center">
+  <img src="paper/figures/paper_fig0_hero.png" width="95%" alt="Zero-shot thermal inversion on an unseen spur gear comparing Tikhonov (B0), isotropic DDPM (D0), and PIAD (D2)" />
+  <br />
+  <em>Zero-shot reconstruction of a sharp thermal crack on an unseen spur gear with radial fibers (r = 10.4:1, t = 0.012): Tikhonov (B0) and isotropic DDPM (D0) blur the defect, while PIAD (D2) recovers the crack geometry.</em>
+</p>
 
 ---
 
-## Repository Layout
+## Overview
+
+Recovering an initial 2D temperature field $T_0(x,y)$ from a later, noisy thermal observation $T_t(x,y)$ is severely ill-posed: forward conduction acts as an exponential low-pass filter, attenuating spatial Fourier modes as $\exp(-t\,\mathbf{k}^\top\mathbf{K}\mathbf{k})$ and erasing over 95% of high-frequency edge energy before observation. In fiber-reinforced composites, spatially varying conductivity tensors redirect heat along local fibers while halting flux at adiabatic walls and cavities, causing classical Tikhonov regularization to oversmooth sharp defects and standard isotropic diffusion models (DDPMs) to degrade out-of-distribution.
+
+This repository accompanies our report [`paper/main.pdf`](paper/main.pdf), which introduces **Physics-Informed Anisotropic Diffusion (PIAD)**. PIAD pairs a conservative, zero-leakage 9-point finite-volume (FVM) solver with a fluctuating anisotropic heat SPDE, a differentiable PDE forward residual loss, and directional stochastic reverse sampling for uncertainty quantification. Trained solely on elementary single-material primitives with simple fibers and tested zero-shot on unseen, non-convex, perforated engineering geometries (up to 30:1 anisotropy), PIAD outperforms Tikhonov and parameter-matched isotropic DDPMs, converges roughly $6\times$ faster, and conserves total thermal energy within 1.27% without energy supervision.
+
+---
+
+## Repository Structure
 
 ```text
-├── BLUEPRINT.md      # Numerical discretization, architecture, protocols & audit
-├── ROADMAP.md        # Phased milestones and Go/No-Go verification gates
-├── configs/          # Experiment YAML configs (data, L1/L2 pilot, B1, B2, A1, OURS)
+Physics-Informed-Anisotropic-Diffusion/
+├── configs/                       # Experiment and dataset YAML configurations
+├── paper/
+│   ├── main.tex                   # LaTeX source of the report (NeurIPS 1-column, 5-page main body)
+│   ├── main.pdf                   # Compiled report PDF
+│   ├── references.bib             # BibTeX bibliography
+│   ├── figures/                   # Vector PDFs (for LaTeX), README PNGs, and Berkeley seal
+│   └── tables/                    # LaTeX benchmark and statistical test tables
 ├── src/
-│   ├── physics/      # 9-pt FVM solver, Variant B SPDE, materials & 2D geometries
-│   ├── data/         # Seeded HDF5 dataset generator & PyTorch DataLoaders
-│   ├── models/       # 5-channel Conditional U-Net & stochastic UQ reverse sampler
-│   ├── baselines/    # Tuned Tikhonov (B1) & parameter-matched Isotropic DDPM (B2)
-│   ├── training/     # Mixed-precision (bf16/fp32) trainer, EMA & logging
-│   └── evaluation/   # Masked metrics, radial PSD, UQ calibration, LaTeX tables & figures
-├── tests/            # Pytest physics, conservation, CFL & adjoint gradient suite
-└── paper/            # LaTeX manuscript, auto-generated tables/ and figures/
+│   ├── physics/                   # 9-pt conservative FVM, fluctuating SPDE, materials, 2D geometries
+│   ├── data/                      # Disjoint ID/OOD HDF5 dataset generator and PyTorch loader
+│   ├── models/                    # 5-channel Conditional U-Net and reverse diffusion sampler
+│   ├── baselines/                 # Matrix-free Tikhonov (B0) and isotropic DDPM (D0)
+│   ├── training/                  # Unified trainer for anisotropic diffusion (D1) and PIAD (D2)
+│   └── evaluation/                # Metrics, final evaluation, paired stats, and paper figure scripts
+├── tests/                         # Unit and physics verification test suite
+├── requirements.txt               # Python dependencies
+└── pyproject.toml                 # Package and linter configuration
 ```
 
 ---
 
-## Setup & Usage
+## Reproducing the Results
+
+Install dependencies in a virtual environment:
 
 ```bash
-python -m venv .venv && source .venv/bin/activate
-pip install -e ".[dev,logging]"
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
 ```
 
-Pipeline commands (activated sequentially across [ROADMAP.md](ROADMAP.md)):
+Run the physics and model verification suite:
 
 ```bash
-pytest tests/ -v                                                                       # Phase 0-1: Physics, data & model tests
-python -m src.data.generate_dataset --config configs/data_generation.yaml --device auto # Phase 1: Frozen HDF5 splits
-python -m src.evaluation.verify_phase1_gates --data-dir data --device auto             # Phase 1: Gate check G1.1-G1.4
-python -m src.training.trainer --config configs/pilot_l1_vs_l2.yaml                    # Phase 2: L1 vs L2 pilot
-python -m src.baselines.tikhonov --config configs/b1_tikhonov.yaml                     # Phase 3: B1 baseline
-python -m src.training.trainer --config configs/ours_piad.yaml                         # Phase 3: Full training (B2/A1/OURS)
-python -m src.evaluation.make_figures --output paper/figures/                          # Phase 4: Paper tables & figures
+pytest
 ```
+
+Generate the disjoint ID/OOD HDF5 splits, train models, evaluate, and build figures from the repository root:
+
+```bash
+python3 -m src.data.generate_dataset --config configs/data_generation.yaml --out-dir data
+python3 -m src.training.trainer --config configs/ours_piad.yaml --seed 101 --out outputs/d2/seed101
+python3 -m src.evaluation.eval_final_test --model D2
+python3 -m src.evaluation.make_paper5_figures --in-dir outputs/final_eval --out-dir paper/figures
+```
+
+Rebuild the report PDF (requires `pdflatex` and `bibtex`):
+
+```bash
+cd paper && pdflatex main.tex && bibtex main && pdflatex main.tex && pdflatex main.tex
+```
+
+---
+
+## Zero-Shot OOD Reconstructions & Uncertainty (Figure 3)
+
+Trained only on four simple primitives, PIAD transfers zero-shot to unseen non-convex, perforated cross-sections with curved fiber fields and bi-material pockets while producing localized uncertainty maps around diffused defects.
+
+<p align="center">
+  <img src="paper/figures/paper_fig2_ood_3shapes.png" width="92%" alt="Zero-shot OOD reconstructions and uncertainty maps across NACA airfoil, multi-bolt flange, and slotted brake rotor" />
+</p>
+
+---
+
+## Key References
+
+- J. V. Beck, B. Blackwell, and C. R. St. Clair, *Inverse Heat Conduction: Ill-Posed Problems*, Wiley-Interscience (1985).
+- L. D. Landau and E. M. Lifshitz, *Fluid Mechanics (Course of Theoretical Physics, Vol. 6)*, Pergamon Press (1959).
+- A. Donev, E. Vanden-Eijnden, A. Garcia, and J. Bell, *On the accuracy of finite-volume schemes for fluctuating hydrodynamics*, Commun. Appl. Math. Comput. Sci. **5**(2), 149–197 (2010).
+- A. Bansal *et al.*, *Cold Diffusion: Inverting Arbitrary Image Transforms Without Noise*, NeurIPS (2023).
+- J.-H. Bastek, W. Sun, and D. M. Kochmann, *Physics-Informed Diffusion Models*, ICLR (2025).

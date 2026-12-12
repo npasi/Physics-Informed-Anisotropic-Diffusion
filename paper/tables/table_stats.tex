@@ -1,0 +1,37 @@
+\begin{table}[!ht]
+\centering
+\caption{\textbf{Per-sample paired statistical tests} ($N=1000$ ID, $N=800$ OOD): mean difference $\Delta = A - B$ with 95\% bootstrap CI ($B=10{,}000$), sample win rate, and Holm--Bonferroni adjusted Wilcoxon $p$-values.}
+\label{tab:stats}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lllcccc}
+\toprule
+Split & Metric & Comparison ($A$ vs $B$) & $\Delta$ (95\% Bootstrap CI) & Win Rate & $p_{\mathrm{Holm}}$ & Sig. \\
+\midrule
+ID & RMSE & D1 vs D0 & $-0.0165\;[-0.0177,\;-0.0154]$ & 89.3\% & < 1e-16 & *** \\
+ID & RMSE & D2 vs D1 & $+0.0004\;[+0.0000,\;+0.0009]$ & 45.9\% & 0.0141 & * \\
+ID & RMSE & D2 vs B0 & $-0.0333\;[-0.0352,\;-0.0315]$ & 92.9\% & < 1e-16 & *** \\
+ID & SSIM & D1 vs D0 & $+0.0277\;[+0.0257,\;+0.0297]$ & 90.1\% & < 1e-16 & *** \\
+ID & SSIM & D2 vs D1 & $-0.0006\;[-0.0011,\;-0.0000]$ & 45.4\% & 0.0066 & ** \\
+ID & SSIM & D2 vs B0 & $+0.3384\;[+0.3301,\;+0.3465]$ & 100.0\% & < 1e-16 & *** \\
+ID & Sobolev $H^1$ Rel. & D1 vs D0 & $-0.1305\;[-0.1396,\;-0.1216]$ & 88.2\% & < 1e-16 & *** \\
+ID & Sobolev $H^1$ Rel. & D2 vs D1 & $+0.0046\;[+0.0010,\;+0.0083]$ & 44.1\% & 0.0056 & ** \\
+ID & Sobolev $H^1$ Rel. & D2 vs B0 & $-0.2265\;[-0.2409,\;-0.2117]$ & 81.5\% & < 1e-16 & *** \\
+ID & Energy Drift $\Delta E_{\mathrm{rel}}$ & D1 vs D0 & $-0.46\;[-0.52,\;-0.40]$\% & 79.3\% & < 1e-16 & *** \\
+ID & Energy Drift $\Delta E_{\mathrm{rel}}$ & D2 vs D1 & $-0.01\;[-0.04,\;+0.01]$\% & 50.6\% & 0.7117 & n.s. \\
+ID & Energy Drift $\Delta E_{\mathrm{rel}}$ & D2 vs B0 & $-22.40\;[-23.80,\;-21.03]$\% & 100.0\% & < 1e-16 & *** \\
+\midrule
+OOD & RMSE & D1 vs D0 & $-0.0213\;[-0.0227,\;-0.0199]$ & 87.4\% & < 1e-16 & *** \\
+OOD & RMSE & D2 vs D1 & $-0.0020\;[-0.0029,\;-0.0012]$ & 57.5\% & 2.01e-07 & *** \\
+OOD & RMSE & D2 vs B0 & $-0.0124\;[-0.0137,\;-0.0110]$ & 78.1\% & < 1e-16 & *** \\
+OOD & SSIM & D1 vs D0 & $+0.0369\;[+0.0335,\;+0.0404]$ & 81.6\% & < 1e-16 & *** \\
+OOD & SSIM & D2 vs D1 & $+0.0024\;[+0.0004,\;+0.0043]$ & 50.6\% & 0.0967 & n.s. \\
+OOD & SSIM & D2 vs B0 & $+0.2886\;[+0.2796,\;+0.2975]$ & 97.9\% & < 1e-16 & *** \\
+OOD & Sobolev $H^1$ Rel. & D1 vs D0 & $-0.2376\;[-0.2703,\;-0.2061]$ & 85.1\% & < 1e-16 & *** \\
+OOD & Sobolev $H^1$ Rel. & D2 vs D1 & $-0.0850\;[-0.1058,\;-0.0633]$ & 63.1\% & < 1e-16 & *** \\
+OOD & Sobolev $H^1$ Rel. & D2 vs B0 & $-0.1127\;[-0.1311,\;-0.0938]$ & 73.8\% & < 1e-16 & *** \\
+OOD & Energy Drift $\Delta E_{\mathrm{rel}}$ & D1 vs D0 & $-1.00\;[-1.11,\;-0.89]$\% & 80.1\% & < 1e-16 & *** \\
+OOD & Energy Drift $\Delta E_{\mathrm{rel}}$ & D2 vs D1 & $-0.15\;[-0.20,\;-0.11]$\% & 60.2\% & 3.05e-13 & *** \\
+OOD & Energy Drift $\Delta E_{\mathrm{rel}}$ & D2 vs B0 & $-24.91\;[-26.55,\;-23.26]$\% & 97.6\% & < 1e-16 & *** \\
+\bottomrule
+\end{tabular}}
+\end{table}

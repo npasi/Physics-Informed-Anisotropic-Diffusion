@@ -1,10 +1,4 @@
-"""Phase 0 verification suite for Variant B fluctuating anisotropic transport SPDE.
-
-Covers ROADMAP.md gates:
-- G0.3 (stochastic): Bit-exact zero stochastic leak across checkerboard void corners & M=0.
-- G0.6: Closed-form K^{1/2} accuracy, directional flux anisotropy, discrete FDT modal
-  variance within +/-15% of theory, and exact First-Law energy conservation (<1e-6).
-"""
+"""Tests for the conservative fluctuating anisotropic transport SPDE."""
 
 from __future__ import annotations
 
@@ -45,7 +39,7 @@ def test_closed_form_sqrt_2x2_psd() -> None:
 
 
 def test_g03_no_diagonal_corner_leak_stochastic() -> None:
-    """G0.3 (Variant B): Stochastic fluxes do not cross diagonal void corners or enter M=0."""
+    """Stochastic fluxes do not cross diagonal void corners or enter M=0."""
     res = 24
     mask = torch.zeros((1, 1, res, res), dtype=torch.float64)
     mask[:, :, :12, :12] = 1.0
@@ -75,7 +69,7 @@ def test_g03_no_diagonal_corner_leak_stochastic() -> None:
 
 
 def test_g06_discrete_fdt_modal_variance_and_conservation() -> None:
-    """G0.6: Exact discrete FDT covariance Cov(S) = -sigma^2 dt L and bounded OU variance."""
+    """Exact discrete FDT covariance Cov(S) = -sigma^2 dt L and bounded OU variance."""
     # Small 8x8 masked grid so we can compute exact eigendecomposition of L
     res = 8
     mask = torch.ones((1, 1, res, res), dtype=torch.float64)

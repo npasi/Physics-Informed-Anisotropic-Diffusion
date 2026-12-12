@@ -95,6 +95,43 @@ def energy_drift(pred: Tensor, T_t: Tensor, mask: Tensor) -> Tensor:
     return (e_p - e_t).abs() / e_t.abs().clamp(min=1e-12)
 
 
+def masked_sobolev_h1(
+    pred: Tensor,
+    target: Tensor,
+    mask: Tensor,
+    domain_length: float = 1.0,
+    relative: bool = True,
+) -> Tensor:
+    """Discrete Sobolev H^1 error strictly on solid cells M=1 and interior solid-solid faces.
+
+    Computes ||e||_{H^1} = sqrt(||e||_{L^2}^2 + ||grad e||_{L^2}^2) with e = pred - target,
+    using finite differences only across faces where both neighboring cells are solid (M=1).
+    When ``relative=True`` (default), normalizes by ||target||_{H^1}.
+    """
+    x = pred.float()
+    y = target.float()
+    m = (mask > 0.5).float()
+    h = domain_length / float(x.shape[-1])
+    h2 = h * h
+
+    # Interior solid-solid face masks (no void-boundary contamination)
+    mx = m[:, :, :, 1:] * m[:, :, :, :-1]
+    my = m[:, :, 1:, :] * m[:, :, :-1, :]
+
+    def _h1_norm_sq(f: Tensor) -> Tensor:
+        l2_sq = h2 * (f.pow(2) * m).sum(dim=(1, 2, 3))
+        dx = (f[:, :, :, 1:] - f[:, :, :, :-1]) / h
+        dy = (f[:, :, 1:, :] - f[:, :, :-1, :]) / h
+        grad_sq = h2 * ((dx.pow(2) * mx).sum(dim=(1, 2, 3)) + (dy.pow(2) * my).sum(dim=(1, 2, 3)))
+        return l2_sq + grad_sq
+
+    err_h1 = _h1_norm_sq(x - y).clamp(min=0.0).sqrt()
+    if not relative:
+        return err_h1
+    tgt_h1 = _h1_norm_sq(y).clamp(min=1e-12).sqrt()
+    return err_h1 / tgt_h1
+
+
 def reconstruction_metrics(pred: Tensor, target: Tensor, mask: Tensor) -> dict[str, Tensor]:
     """Per-sample RMSE / PSNR / SSIM / high-frequency LSD."""
     return {
@@ -105,9 +142,7 @@ def reconstruction_metrics(pred: Tensor, target: Tensor, mask: Tensor) -> dict[s
     }
 
 
-# --------------------------------------------------------------------------------------
 # Uncertainty Quantification (UQ) calibration metrics (samples: (K, B, 1, H, W))
-# --------------------------------------------------------------------------------------
 def _pearson_1d(x: Tensor, y: Tensor) -> float:
     if x.numel() < 2:
         return 0.0

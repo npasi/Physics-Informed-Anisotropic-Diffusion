@@ -1,4 +1,4 @@
-"""Phase 2 smoke tests: fast rollouts, 2-term loss gradient flow, EMA, checkpoints, sampler."""
+"""Tests for fast rollouts, two-term loss gradient flow, EMA, checkpoints, and reverse sampler."""
 
 from __future__ import annotations
 
@@ -61,7 +61,7 @@ def _trainer(tmp_path, **kw) -> Trainer:
     return Trainer(_tiny_cfg(**kw), seed=101, device=DEV, run_dir=tmp_path, data=data, val=val)
 
 
-# ---- fast rollout ---------------------------------------------------------------------
+# fast rollout
 def test_fast_rollout_matches_reference_single_sample():
     b = _synthetic_batch(B=1)
     ref, _, _ = solve_fvm_forward(b["T0"], b["k_xx"], b["k_xy"], b["k_yy"], b["mask"], t=0.005)
@@ -87,7 +87,7 @@ def test_fast_rollout_per_sample_adjoint_and_conservation():
     assert torch.allclose(Tt[0], b["T0"][0])  # t = 0 sample is untouched
 
 
-# ---- loss & schedules -------------------------------------------------------------------
+# loss & schedules
 @pytest.mark.parametrize("rec", ["masked_l1", "masked_l2", "masked_smooth_l1"])
 def test_masked_rec_loss_ignores_void(rec):
     b = _synthetic_batch(B=2)
@@ -141,7 +141,7 @@ def test_pde_gradient_matches_checkpoint_reference(tmp_path):
     assert torch.allclose(g_fast, x.grad, atol=1e-6, rtol=1e-4)
 
 
-# ---- EMA & checkpoints ------------------------------------------------------------------
+# EMA & checkpoints
 def test_ema_update_and_checkpoint_roundtrip(tmp_path):
     tr = _trainer(tmp_path)
     ema_before = [p.clone() for p in tr.ema.parameters()]
@@ -172,7 +172,7 @@ def test_fit_writes_logs_and_checkpoints(tmp_path):
         assert (tmp_path / f).exists(), f
 
 
-# ---- sampler ----------------------------------------------------------------------------
+# sampler
 def test_reverse_time_chain_padding():
     times = build_reverse_times(torch.tensor([0.012, 0.003]), t_max=0.012, macro_steps=40)
     assert times.shape[0] == 41  # 40 transitions for t_obs = t_max

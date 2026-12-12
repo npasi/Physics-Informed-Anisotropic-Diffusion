@@ -1,4 +1,4 @@
-"""Unified trainer for the anisotropic Variant B reverse model (A1 / OURS / Phase 2 pilot).
+"""Trainer for the anisotropic diffusion models (D1: no PDE loss; D2: PIAD).
 
 - CUDA bf16 autocast for the U-Net, fp32 FVM physics.
 - AdamW + linear warmup + cosine decay, grad-clip, EMA.
@@ -41,9 +41,7 @@ REC_TYPES = ("masked_l1", "masked_l2", "masked_smooth_l1")
 FIELDS = ("mask", "k_xx", "k_xy", "k_yy", "T0")
 
 
-# --------------------------------------------------------------------------------------
 # Configuration
-# --------------------------------------------------------------------------------------
 @dataclass
 class TrainConfig:
     name: str = "run"
@@ -113,7 +111,7 @@ def load_config(path: str | Path, **overrides) -> TrainConfig:
     if dif.get("type", "variant_b_anisotropic_spde") != "variant_b_anisotropic_spde":
         raise NotImplementedError(
             f"Diffusion type '{dif.get('type')}' is not handled by this trainer "
-            "(isotropic B2 lands in Phase 3)."
+            "Only anisotropic diffusion is supported here; use src.baselines.isotropic_ddpm for D0."
         )
     cfg = TrainConfig(
         name=exp.get("name", Path(path).stem),
@@ -153,7 +151,7 @@ def load_config(path: str | Path, **overrides) -> TrainConfig:
         k for k, v in overrides.items() if v is not None
     }:
         raise ValueError(
-            f"{path}: loss.rec_type is not locked yet; pass --rec-type or run the Phase 2 pilot."
+            f"{path}: loss.rec_type must be set (e.g. 'masked_l1' or 'masked_l2')."
         )
     return cfg
 
@@ -170,9 +168,7 @@ def build_model(cfg: TrainConfig) -> ConditionalUNet:
     )
 
 
-# --------------------------------------------------------------------------------------
 # Loss, schedules, EMA
-# --------------------------------------------------------------------------------------
 def masked_rec_loss(
     pred: Tensor, target: Tensor, mask: Tensor, rec_type: str, beta: float = 0.05
 ) -> Tensor:
@@ -224,9 +220,7 @@ def ema_update(ema: nn.Module, model: nn.Module, decay: float) -> None:
         be.copy_(bm)
 
 
-# --------------------------------------------------------------------------------------
 # Data
-# --------------------------------------------------------------------------------------
 def load_h5_to_device(path: str | Path, device: torch.device, n: int | None = None,
                       with_obs: bool = False) -> dict[str, Tensor]:
     keys = list(FIELDS) + (["T_t"] if with_obs else [])
@@ -249,9 +243,7 @@ def sample_horizons(B: int, t_max: float, S: int, device, generator=None) -> Ten
     return (t_max * (s / S) ** 2).float()
 
 
-# --------------------------------------------------------------------------------------
 # Trainer
-# --------------------------------------------------------------------------------------
 class Trainer:
     def __init__(self, cfg: TrainConfig, seed: int, device: torch.device,
                  run_dir: Path | None = None, data: dict[str, Tensor] | None = None,
@@ -292,7 +284,7 @@ class Trainer:
         torch.manual_seed(seed)
         torch.cuda.manual_seed_all(seed)
 
-    # ---- one optimization step ------------------------------------------------------
+    # one optimization step
     def make_batch(self) -> dict[str, Tensor]:
         cfg = self.cfg
         idx = torch.randint(0, self.n_train, (cfg.batch_size,), device=self.device)
@@ -353,7 +345,7 @@ class Trainer:
         stats["lr"] = self.opt.param_groups[0]["lr"]
         return stats
 
-    # ---- validation -------------------------------------------------------------------
+    # validation
     @torch.no_grad()
     def evaluate(self, model: nn.Module | None = None, chunk: int = 256) -> dict[str, float]:
         if self.val is None:
@@ -377,7 +369,7 @@ class Trainer:
             out["val_rmse_smooth"] = float(r[~s].mean())
         return out
 
-    # ---- checkpointing ---------------------------------------------------------------
+    # checkpointing
     def state_dict(self) -> dict:
         return {
             "model": self.model.state_dict(),
@@ -411,7 +403,7 @@ class Trainer:
         if sd.get("rng_cuda") is not None and torch.cuda.is_available():
             torch.cuda.set_rng_state_all([s.cpu() for s in sd["rng_cuda"]])
 
-    # ---- logging ---------------------------------------------------------------------
+    # logging
     def _log(self, row: dict) -> None:
         path = self.run_dir / "train_log.csv"
         cols = ["step", "loss", "rec", "pde", "lambda_pde", "train_rmse", "grad_norm", "lr",
@@ -438,7 +430,7 @@ class Trainer:
             self._wandb = wandb.init(project="piad-ihcp", name=f"{self.cfg.name}-{self.cfg.rec_type}-s{self.seed}",
                                      config=asdict(self.cfg), dir=str(self.run_dir))
 
-    # ---- main loop -------------------------------------------------------------------
+    # main loop
     def fit(self, resume: bool = True) -> dict:
         cfg = self.cfg
         latest = self.run_dir / "latest.pt"

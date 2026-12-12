@@ -1,0 +1,21 @@
+\begin{table}[t]
+\centering
+\caption{\textbf{Main benchmark on In-Distribution (\texttt{test\_id}, $N=1000$) and Zero-Shot OOD (\texttt{test\_ood}, $N=800$).} 5-seed mean $\pm$ std ($100\text{k}$ steps, $27\text{M}$ U-Net; $H^1$ uses bootstrap SE). Best per split in \textbf{bold}; $^{***}$ marks Holm--Bonferroni Wilcoxon $p_{\mathrm{Holm}} < 10^{-3}$ for D2 vs.\ D1 on OOD (D1/D2 beat B0/D0 at $p < 10^{-16}$).}
+\label{tab:main}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{llccccc}
+\toprule
+Split & Model & RMSE $\downarrow$ & SSIM $\uparrow$ & Sobolev $H^1$ $\downarrow$ & Energy Drift $\Delta E_{\mathrm{rel}}$ $\downarrow$ & UQ Cov 90\% \\
+\midrule
+ID & \textbf{B0} (Tikhonov) & $0.0830$ & $0.6206$ & $0.7426$ & $23.21\%$ & --- \\
+ID & \textbf{D0} (Isotropic) & $0.0657 \pm 0.0003$ & $0.9318 \pm 0.0005$ & $0.6420 \pm 0.0125$ & $1.26 \pm 0.06\%$ & $38.8 \pm 7.7\%$ \\
+ID & \textbf{D1} (Anisotropic) & $\mathbf{0.0492 \pm 0.0007}$ & $\mathbf{0.9596 \pm 0.0009}$ & $\mathbf{0.5115 \pm 0.0118}$ & $0.82 \pm 0.05\%$ & $79.7 \pm 0.7\%$ \\
+ID & \textbf{D2} (PIAD, Ours) & $0.0496 \pm 0.0006$ & $0.9590 \pm 0.0010$ & $0.5161 \pm 0.0121$ & $\mathbf{0.81 \pm 0.04\%}$ & $\mathbf{80.6 \pm 0.9\%}$ \\
+\midrule
+OOD & \textbf{B0} (Tikhonov) & $0.0771$ & $0.6343$ & $0.7483$ & $26.18\%$ & --- \\
+OOD & \textbf{D0} (Isotropic) & $0.0880 \pm 0.0053$ & $0.8836 \pm 0.0064$ & $0.9581 \pm 0.0183$ & $2.38 \pm 0.45\%$ & $28.3 \pm 8.0\%$ \\
+OOD & \textbf{D1} (Anisotropic) & $0.0667 \pm 0.0067$ & $0.9205 \pm 0.0111$ & $0.7206 \pm 0.0122$ & $1.42 \pm 0.33\%$ & $70.2 \pm 3.9\%$ \\
+OOD & \textbf{D2} (PIAD, Ours) & $\mathbf{0.0647 \pm 0.0032}^{***}$ & $\mathbf{0.9229 \pm 0.0069}$ & $\mathbf{0.6356 \pm 0.0132}^{***}$ & $\mathbf{1.27 \pm 0.10\%}^{***}$ & $\mathbf{73.3 \pm 1.1\%}$ \\
+\bottomrule
+\end{tabular}}
+\end{table}
