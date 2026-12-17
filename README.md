@@ -7,7 +7,7 @@ Niccolò Pasi, Gregorio Ceria — *Bocconi University & University of California
   <img src="paper/figures/berkeley_seal.png" width="105" alt="University of California, Berkeley" />
 </p>
 
-> **Paper:** [**`main.pdf`**](paper/main.pdf) (10 pages, main text in 5 pages) · **LaTeX source:** [`paper/main.tex`](paper/main.tex)
+> **Paper:** [**`main.pdf`**](paper/main.pdf) (11 pages, main text in 6 pages) · **LaTeX source:** [`paper/main.tex`](paper/main.tex)
 
 <p align="center">
   <img src="paper/figures/paper_fig0_hero.png" width="95%" alt="Zero-shot thermal inversion on an unseen spur gear comparing Tikhonov (B0), isotropic DDPM (D0), and PIAD (D2)" />
@@ -19,7 +19,7 @@ Niccolò Pasi, Gregorio Ceria — *Bocconi University & University of California
 
 ## Overview
 
-Recovering an initial 2D temperature field $T_0(x,y)$ from a later, noisy thermal observation $T_t(x,y)$ is severely ill-posed: forward conduction acts as an exponential low-pass filter, attenuating spatial Fourier modes as $\exp(-t\,\mathbf{k}^\top\mathbf{K}\mathbf{k})$ and erasing over 95% of high-frequency edge energy before observation. In fiber-reinforced composites, spatially varying conductivity tensors redirect heat along local fibers while halting flux at adiabatic walls and cavities, causing classical Tikhonov regularization to oversmooth sharp defects and standard isotropic diffusion models (DDPMs) to degrade out-of-distribution.
+Recovering an initial 2D temperature field $T_0(x,y)$ from a later, noisy thermal observation $T_t(x,y)$ is severely ill-posed: forward conduction acts as an exponential low-pass filter, attenuating spatial Fourier modes as $e^{-t\,\mathbf{k}^\top\mathbf{K}\mathbf{k}}$ and erasing over 95% of high-frequency edge energy before observation. In fiber-reinforced composites, spatially varying conductivity tensors redirect heat along local fibers while halting flux at adiabatic walls and cavities, causing classical Tikhonov regularization to oversmooth sharp defects and standard isotropic diffusion models (DDPMs) to degrade out-of-distribution.
 
 This repository accompanies our report [`paper/main.pdf`](paper/main.pdf), which introduces **Physics-Informed Anisotropic Diffusion (PIAD)**. PIAD pairs a conservative, zero-leakage 9-point finite-volume (FVM) solver with a fluctuating anisotropic heat SPDE, a differentiable PDE forward residual loss, and directional stochastic reverse sampling for uncertainty quantification. Trained solely on elementary single-material primitives with simple fibers and tested zero-shot on unseen, non-convex, perforated engineering geometries (up to 30:1 anisotropy), PIAD outperforms Tikhonov and parameter-matched isotropic DDPMs, converges roughly $6\times$ faster, and conserves total thermal energy within 1.27% without energy supervision.
 
@@ -31,7 +31,7 @@ This repository accompanies our report [`paper/main.pdf`](paper/main.pdf), which
 Physics-Informed-Anisotropic-Diffusion/
 ├── configs/                       # Experiment and dataset YAML configurations
 ├── paper/
-│   ├── main.tex                   # LaTeX source of the report (NeurIPS 1-column, 5-page main body)
+│   ├── main.tex                   # LaTeX source of the report (NeurIPS 1-column, 6-page main body)
 │   ├── main.pdf                   # Compiled report PDF
 │   ├── references.bib             # BibTeX bibliography
 │   ├── figures/                   # Vector PDFs (for LaTeX), README PNGs, and Berkeley seal

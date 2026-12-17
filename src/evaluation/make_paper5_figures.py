@@ -465,8 +465,9 @@ def _load_summary_from_json(in_dir: Path) -> dict | None:
 
 
 def make_paper_fig3_ablation_4metrics(summary: dict, out_dir: Path) -> None:
-    """Minimal LaTeX-style 4-panel bar chart using UC Berkeley Golden Bear palette."""
-    fig, axes = plt.subplots(1, 4, figsize=(15.0, 3.65), facecolor="white")
+    """2x2 LaTeX-style 4-panel bar chart (UC Berkeley Golden Bear palette) fitting cleanly within textwidth."""
+    fig, axes_2d = plt.subplots(2, 2, figsize=(8.8, 5.65), facecolor="white")
+    axes = axes_2d.ravel()
     specs = [
         ("(a) RMSE $\\downarrow$", "rmse", False, False, None, "{:.3f}"),
         ("(b) Sobolev $H^1$ $\\downarrow$", "sobolev_h1", False, False, None, "{:.2f}"),
@@ -481,25 +482,24 @@ def make_paper_fig3_ablation_4metrics(summary: dict, out_dir: Path) -> None:
         offs = np.linspace(-width * (len(ms) - 1) / 2, width * (len(ms) - 1) / 2, len(ms))
         if band is not None:
             ax.axhspan(band[0], band[1], color="#FEF3C7", alpha=0.85, zorder=0)
-            ax.axhline(90.0, color=MEDALIST_GOLD, linestyle="--", linewidth=1.15, zorder=1)
-            ax.text(1.42, 91.2, "Target 90%", ha="right", va="bottom", fontsize=7.6, color="#8A5A00", fontweight="bold")
+            ax.axhline(90.0, color=MEDALIST_GOLD, linestyle="--", linewidth=1.25, zorder=1)
+            ax.text(1.42, 91.5, "Target 90%", ha="right", va="bottom", fontsize=8.4, color="#8A5A00", fontweight="bold")
 
         for off, (mid, mlbl, col) in zip(offs, ms, strict=True):
             means = [summary[sp][mid][mkey][0] for sp in ("test_id", "test_ood")]
             stds = [summary[sp][mid][mkey][1] for sp in ("test_id", "test_ood")]
             bars = ax.bar(
-                x + off, means, width=width * 0.88, yerr=stds, capsize=2.5,
-                color=col, edgecolor=MODEL_EDGES[mid], linewidth=0.6, label=mlbl, zorder=3,
-                error_kw={"elinewidth": 0.95, "ecolor": "#0f172a"},
+                x + off, means, width=width * 0.88, yerr=stds, capsize=3.0,
+                color=col, edgecolor=MODEL_EDGES[mid], linewidth=0.7, label=mlbl, zorder=3,
+                error_kw={"elinewidth": 1.0, "ecolor": "#0f172a"},
             )
-            # Clean numeric labels only where informative (keeps chart uncluttered)
             for bi, b in enumerate(bars):
                 if mkey == "energy_drift" or (bi == 1 and mid in ("D0", "D2")):
                     h = b.get_height()
-                    y_txt = h * 1.18 if logy else h + stds[bi] + (0.0025 if mkey == "rmse" else (0.024 if mkey == "sobolev_h1" else 2.2))
+                    y_txt = h * 1.18 if logy else h + stds[bi] + (0.0025 if mkey == "rmse" else (0.025 if mkey == "sobolev_h1" else 2.2))
                     ax.text(
                         b.get_x() + b.get_width() / 2, y_txt, fmt.format(h),
-                        ha="center", va="bottom", fontsize=7.4,
+                        ha="center", va="bottom", fontsize=8.2,
                         fontweight="bold" if mid == "D2" else "normal",
                         color=BERKELEY_BLUE if mid == "D2" else "#334155",
                     )
@@ -513,24 +513,25 @@ def make_paper_fig3_ablation_4metrics(summary: dict, out_dir: Path) -> None:
             ax.set_ylim(0.0, 1.18)
             ax.annotate(
                 "$-11.8\\%$",
-                xy=(1 + offs[3], summary["test_ood"]["D2"]["sobolev_h1"][0] + 0.08),
-                xytext=(1 + offs[3] + 0.02, 0.96),
-                ha="center", fontsize=8.0, fontweight="bold", color=BERKELEY_BLUE,
-                arrowprops=dict(arrowstyle="->", color=BERKELEY_BLUE, lw=1.0),
+                xy=(1 + offs[3], summary["test_ood"]["D2"]["sobolev_h1"][0] + 0.085),
+                xytext=(1 + offs[3] + 0.04, 0.96),
+                ha="center", fontsize=8.8, fontweight="bold", color=BERKELEY_BLUE,
+                arrowprops=dict(arrowstyle="->", color=BERKELEY_BLUE, lw=1.1),
             )
         elif mkey == "cov90":
-            ax.set_ylim(0.0, 102.0)
+            ax.set_ylim(0.0, 104.0)
 
         ax.set_xticks(x)
-        ax.set_xticklabels(["ID", "OOD"], fontsize=9.5, fontweight="bold")
-        ax.set_title(title, fontsize=10.0, fontweight="bold", pad=7)
+        ax.set_xticklabels(["ID", "OOD"], fontsize=10.0, fontweight="bold")
+        ax.tick_params(axis="y", labelsize=8.8)
+        ax.set_title(title, fontsize=10.6, fontweight="bold", pad=7)
         ax.grid(axis="y", alpha=0.25, linestyle="-", zorder=0)
         ax.spines["top"].set_visible(False)
         ax.spines["right"].set_visible(False)
 
     handles, labels = axes[0].get_legend_handles_labels()
-    fig.legend(handles, labels, loc="upper center", ncol=4, bbox_to_anchor=(0.5, 1.07), frameon=False, fontsize=9.5)
-    fig.tight_layout()
+    fig.legend(handles, labels, loc="upper center", ncol=4, bbox_to_anchor=(0.5, 1.02), frameon=False, fontsize=9.8)
+    fig.tight_layout(rect=(0.0, 0.0, 1.0, 0.955), h_pad=1.6, w_pad=1.8)
     _save(fig, out_dir, "paper_fig3_ablation_4metrics")
 
 
